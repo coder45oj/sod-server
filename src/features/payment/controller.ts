@@ -39,7 +39,6 @@ export const userRegistrationPayment = async (req: Req, res: Response, next: Nex
 
 export const finalizeStudentRegistration = async (req: Request, res: Response, next: NextFunction) => {
     const sig = req.headers["stripe-signature"];
-    console.log("working");
 
     try {
         const event = stripe.webhooks.constructEvent(
@@ -50,6 +49,7 @@ export const finalizeStudentRegistration = async (req: Request, res: Response, n
         if (event.type === "checkout.session.completed") {
             const session = event.data.object;
 
+            console.log({ session });
 
             // Extract metadata
             const userId = session.metadata?.user;
