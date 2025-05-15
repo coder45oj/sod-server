@@ -25,8 +25,8 @@ export const userRegistrationPayment = async (req: Req, res: Response, next: Nex
         user: userId,
         amount: 1000,
         currency: "usd",
-        successUrl: process.env.BASEURL + "/reg-fee?success=true",
-        cancelUrl: process.env.BASEURL + "/reg-fee?success=false",
+        successUrl: process.env.BASEURL + "/?success=true",
+        cancelUrl: process.env.BASEURL + "/?success=false",
     }
 
     try {
