@@ -50,7 +50,7 @@ const userSchema: Schema = new Schema(
       required: true
     },
 
-    departmentCode: String,
+    departmentCode: { type: String, default: "SOD" },
     admissionYear: Number,
     matricNumber: { type: String, unique: true },
     paymentStatus: { type: String, enum: ["paid", "pending", "failed"] },
