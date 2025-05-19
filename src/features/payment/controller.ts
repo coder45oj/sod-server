@@ -8,6 +8,7 @@ import { generateMatricNumber } from "../matric/service";
 import { User } from "../user/model";
 import Payment from "./model";
 import mailer from "../../service/mailer";
+import moment from "moment";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 export interface Config {
@@ -79,15 +80,15 @@ export const finalizeStudentRegistration = async (req: Request, res: Response, n
                 // Send email with receipt and matric number (use Nodemailer or a service like SendGrid)
                 await mailer(
                     student.email,
-                    "Registration is Completed",
+                    "Welcome Aboard – Your Matric Number Is Here",
                     { matricNumber, user: student.firstName + " " + student.lastName },
                     "completed_registration"
                 );
                 // await sendReceipt(student.email, matricNumber, session.amount_total);
                 await mailer(
                     student.email,
-                    "Link To Payment",
-                    { name: student.firstName + " " + student.lastName, amount: payment.amount, ref: payment._id },
+                    "Your Payment Was Successful",
+                    { name: student.firstName + " " + student.lastName, amount: payment.amount, ref: payment._id, date: moment(payment.createdAt).format("DD MMM, YYYY") },
                     "receipt"
                 );
 
