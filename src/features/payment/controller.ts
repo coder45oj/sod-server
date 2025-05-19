@@ -80,7 +80,7 @@ export const finalizeStudentRegistration = async (req: Request, res: Response, n
                 await mailer(
                     student.email,
                     "Registration is Completed",
-                    { matricNumber },
+                    { matricNumber, user: student.firstName + " " + student.lastName },
                     "completed_registration"
                 );
                 // await sendReceipt(student.email, matricNumber, session.amount_total);

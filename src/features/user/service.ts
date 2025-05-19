@@ -6,7 +6,7 @@ export const createUser = async (
 ): Promise<serviceReturnType> => {
   try {
     const user = await User.create(userDetails);
-    return { status: true, message: "User created", data: user };
+    return { status: true, message: "User created", data: user as UserType };
   } catch (error: any) {
     return { status: false, message: error.message, data: error };
   }

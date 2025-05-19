@@ -1,23 +1,96 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            border: 1px solid gray;
+        }
+
+        .header {
+            padding: 32px;
+            background-color: #235a23;
+        }
+
+        .header-text {
+            text-align: center;
+            font-size: 40px;
+            font-weight: bold;
+            color: bisque;
+            text-transform: capitalize;
+        }
+
+        .email-body {
+            padding: 32px;
+        }
+
+        .article {
+            display: flex;
+            align-items: center;
+        }
+
+        .article .title {
+            margin-right: 32px;
+        }
+
+        .article .body {
+            font-weight: bold;
+        }
+
+        .border-b {
+            border-bottom: 2px solid rgba(173, 170, 170, 0.466);
+        }
+    </style>
 </head>
+
 <body>
-    <h2>This is your receipt</h2>
-    <ul>
-        <li>
-            <b>FullName"</b>{{data.name}}
-        </li>
-         <li>
-            <b>Amount:</b>{{data.amount}}
-        </li>
-         <li>
-            <b>Reference:</b>{{data.ref}}
-        </li>
-        
-    </ul>
+    <p style="font-size: smaller; text-align: center; max-width: 600px; margin: auto; margin-bottom: 8px;">if you have
+        any issues with
+        payment, kindle reply to this
+        email or send an email
+        to <a href="mailto:emial.com">hello@sod.com</a></p>
+    <div class="container">
+        <div class="header">
+            <p class="header-text">
+                School of disciples
+            </p>
+        </div>
+        <div class="email-body">
+            <p>Hi {{data.name}}</p>
+            <p>Thank you for your payment. We’re excited to have you on board!</p>
+            <p>Here are the details of your transaction:</p>
+            <div class="article border-b">
+                <p class="title">Date:</p>
+                <p class="body">{{data.name}}</p>
+            </div>
+            <div class="article border-b">
+                <p class="title">Amount:</p>
+                <p class="body">{{data.amount}}</p>
+            </div>
+            <div class="article border-b">
+                <p class="title">Transaction ID:</p>
+                <p class="body">{{data.ref}}</p>
+            </div>
+            <div class="article">
+                <p class="title">Program:</p>
+                <p class="body">School Of Disciples</p>
+            </div>
+        </div>
+        <p>If you have any questions or need further assistance, feel free to reply to this email or contact our support
+            team. <br>
+            Welcome again, and congratulations on taking this important step!</p>
+        <p>Best regards,</p>
+        <p>School Of Disciples</p>
+    </div>
 </body>
+
 </html>

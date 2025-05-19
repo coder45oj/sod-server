@@ -23,8 +23,8 @@ export const signup = async (req: Req, res: Response, next: NextFunction) => {
     const token = signJWT({ _id: creationResult.data._id });
     await mailer(
       creationResult.data.email,
-      "Link To Payment",
-      { paymentLink: process.env.BASEURL + "/payment/" + token },
+      "Welcome to School of Disciples – Complete Your Registration",
+      { paymentLink: process.env.BASEURL + "/payment/" + token, user: creationResult.data.lastName + " " + creationResult.data.firstName },
       "link_to_payment"
     );
     return response(
