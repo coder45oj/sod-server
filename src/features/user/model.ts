@@ -1,4 +1,4 @@
-import { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document } from "mongoose";
 import bcrypt from "bcryptjs";
 
 interface avatarObject {
@@ -16,10 +16,11 @@ export interface UserType extends Document {
   departmentCode: string;
   admissionYear: number;
   matricNumber: string;
-  paymentStatus: string
+  paymentStatus: string;
   avatar: avatarObject;
   emailVerified: boolean;
   type: string;
+  center: Schema.Types.ObjectId;
   address: string;
   description: string;
   age: string;
@@ -35,11 +36,15 @@ const userSchema: Schema = new Schema(
   {
     firstName: {
       type: String,
-      required: true,
+      required: function (this: UserType) {
+        return this.status === 'active';
+      },
     },
     lastName: {
       type: String,
-      required: true,
+      required: function (this: UserType) {
+        return this.status === 'active';
+      },
     },
     email: {
       type: String,
@@ -47,26 +52,29 @@ const userSchema: Schema = new Schema(
     },
     phone: {
       type: String,
-      required: true
     },
-
+    password: {
+      type: String,
+      required: function (this: UserType) {
+        return this.status === 'active';
+      },
+    },
     departmentCode: { type: String, default: "SOD" },
     admissionYear: Number,
-    matricNumber: { type: String, unique: true },
+    matricNumber: { type: String, sparse: true },
     paymentStatus: { type: String, enum: ["paid", "pending", "failed"] },
-    // password: {
-    //   type: String,
-    //   required: true,
-    //   select: false,
-    // },
     emailVerified: {
       type: Boolean,
       default: false,
     },
     type: {
       type: String,
-      enum: ["admin", "user", "super"],
+      enum: ["admin", "user", "super", "coordinator"],
       default: "user",
+    },
+    center: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Center'
     },
     address: {
       type: String,
@@ -101,6 +109,7 @@ const userSchema: Schema = new Schema(
     loginLast: { type: Date },
     deactivated: { type: Boolean, required: true, default: false },
   },
+
   { timestamps: true }
 );
 
@@ -110,5 +119,13 @@ userSchema.pre("save", function (next) {
   }
   next();
 });
+
+userSchema.index(
+  { matricNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { matricNumber: { $exists: true, $ne: null } }
+  }
+);
 
 export const User = model<UserType>("User", userSchema);

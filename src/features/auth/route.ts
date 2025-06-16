@@ -12,11 +12,13 @@ import {
 import authenticator from "../../middleware/authenticator";
 import { userValidator, passwordValidator } from "../user/validator";
 import validator from "../../middleware/validator";
+import { acceptInvite } from "../admin/controller";
 
 const router = Router();
 
-router.post("/signup", userValidator, validator, signup);
+router.post("/register", userValidator, validator, signup);
 router.post("/verify-Email", verifyEmail);
+router.post("/accept-invite/:token", acceptInvite);
 router.post("/request-token", requestResendPassword);
 router.post("/reset-password", passwordValidator, validator, resetPassword);
 router.post(

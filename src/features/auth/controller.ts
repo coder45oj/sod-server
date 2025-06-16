@@ -124,12 +124,14 @@ export const login = async (
   res: Response,
   next: NextFunction
 ) => {
+
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email });
+    console.log({ email, password });
     if (!user)
       return response(res, 401, "The email address is not valid", null);
-    const passwordMatches = bcrypt.compareSync(password, user.password);
+    const passwordMatches = await bcrypt.compare(password, user.password);
     if (!passwordMatches) return response(res, 401, "Invalid Password");
     if (!user.emailVerified)
       return response(
@@ -148,7 +150,7 @@ export const login = async (
 
     // Re-fetch user data without password
     const sanitizedUser = await User.findById(user._id).select("-password");
-    return response(res, 200, "Welcome to TheSTOW", { token, user: sanitizedUser });
+    return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, { token, user: sanitizedUser });
   } catch (error) {
     next(error);
   }
