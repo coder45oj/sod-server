@@ -99,3 +99,4 @@ export const finalizeStudentRegistration = async (req: Request, res: Response, n
         next(error)
     }
 }
+

@@ -16,10 +16,11 @@ import { createUserValidator, updateUserValidator } from "./validator";
 import { parser } from "../../middleware/file-handler";
 import validateAdmin from "../../middleware/validateAdmin";
 import { signup } from "../auth/controller";
+import validateCoordinator from "../../middleware/validateCoordinator";
 
 const router = Router();
 
-router.get("/all", authenticator, validateAdmin, fetchAllUsers);
+router.get("/all", authenticator, validateCoordinator, fetchAllUsers);
 router.get("/:_id", idValidator("_id"), validator, getUserById);
 router.put("/:id", updateUserValidator, validator, authenticator, updateProfile);
 router.get("/", authenticator, fetchUser);

@@ -17,7 +17,7 @@ const centerSchema = new mongoose.Schema({
     address: String,
     manager: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User', // Assuming a User model exists
+        ref: 'User',
     },
 }, {
     timestamps: true,

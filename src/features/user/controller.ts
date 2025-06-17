@@ -1,10 +1,12 @@
 import { Response, NextFunction } from "express";
 
 import { Req } from "../../types";
-import { User } from "./model";
+import { User, UserType } from "./model";
 import response from "../../utilities/response";
 import { deleteFile, fileUploader } from "../../middleware/file-handler";
 import { ObjectId, Schema } from "mongoose";
+import { buildQueryOptions } from "../../utilities/buildQueryOptions";
+import paginatedResponse from "../../utilities/pagination";
 
 export const getUserById = async (
   req: Req,
@@ -26,7 +28,7 @@ export const fetchUser = async (
   next: NextFunction
 ) => {
   try {
-    const user = await User.findById(req.user?._id);
+    const user = await User.findById(req.user?._id).populate("center", 'name');
     if (!user) return response(res, 404, "User does not exist");
     return response(res, 200, "User details", user);
   } catch (error) {
@@ -39,21 +41,21 @@ export const fetchAllUsers = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { type } = req.query;
-  const userId = req.user?._id;
+  const { page, limit, search,
+    searchFields = '', sortBy, order, ...filters } = req.query
   try {
-    if (
-      typeof type === "string" &&
-      !["admin", "user", "super"].includes(type)
-    ) {
-      return response(res, 400, "Invalid user type");
+    const { query, sort } = buildQueryOptions<UserType>(
+      req.query,
+      ["firstName", "lastName", "address", "center", "type"]
+    );
+    const users = await User.find(query).sort(sort).populate('center', 'name');
+    if (page && limit) {
+      const pageSize = Number(limit)
+      const paginatedData = paginatedResponse(users, +page, pageSize)
+      response(res, 200, "users fetched successfully", paginatedData)
+    } else {
+      return response(res, 200, "users fetched successfully", users);
     }
-    const query: { createdBy: typeof userId; type?: string } = {
-      createdBy: userId,
-    };
-    if (typeof type === "string") query.type = type;
-    const user = await User.find(query);
-    return response(res, 200, "User details", user);
   } catch (error) {
     next(error);
   }

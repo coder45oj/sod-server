@@ -128,7 +128,6 @@ export const login = async (
   try {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
-    console.log({ email, password });
     if (!user)
       return response(res, 401, "The email address is not valid", null);
     const passwordMatches = await bcrypt.compare(password, user.password);
@@ -144,6 +143,12 @@ export const login = async (
         res,
         403,
         "Your account has been deactivated, kindly contact the customer care to reactivate your account"
+      );
+    if (user.type === "user")
+      return response(
+        res,
+        400,
+        "Invalid user account"
       );
     const token = signJWT({ _id: user._id });
     await User.findByIdAndUpdate(user._id, { status: "active" });
