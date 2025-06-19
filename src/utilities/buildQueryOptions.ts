@@ -10,15 +10,8 @@ interface QueryOptions {
     [key: string]: any;
 }
 
-/**
- * Build a MongoDB query and sort object based on request query params.
- * @param queryParams Query string params from request
- * @param createdBy User ID or reference to restrict results
- * @param allowedFields List of model fields allowed for filtering and search
- */
-export function buildQueryOptions<T>(
+export function buildQueryOptions<T extends Record<string, any>>(
     queryParams: QueryOptions,
-    // createdBy: mongoose.Schema.Types.ObjectId | undefined,
     allowedFields: (keyof T)[]
 ): {
     query: FilterQuery<T>;
@@ -37,43 +30,47 @@ export function buildQueryOptions<T>(
     const query: FilterQuery<T> = {};
     const sort: Record<string, 1 | -1> = {};
 
+    // ✨ Clean filters
     const cleanedFilters: Record<string, any> = {};
     Object.entries(filters).forEach(([key, value]) => {
-        if (
-            value !== undefined &&
-            value !== null &&
-            value !== '' &&
-            value !== 'undefined'
-        ) {
+        if (value !== undefined && value !== null && value !== '' && value !== 'undefined') {
             cleanedFilters[key] = value;
         }
     });
 
-    // ✅ Validate & Apply Search Fields
+    // 🔍 Search logic
     if (search && searchFields) {
         const fields = searchFields
             .split(',')
             .map(f => f.trim())
-            .filter((f) => allowedFields.includes(f as keyof T));
+            .filter(f => allowedFields.includes(f as keyof T));
 
         if (fields.length) {
             query.$or = fields.map(field => ({
                 [field]: new RegExp(search, 'i'),
-            } as FilterQuery<T>));
+            })) as FilterQuery<T>[];
         }
     }
 
-    // ✅ Apply validated filters
-    Object.keys(cleanedFilters).forEach(key => {
+    // 🎯 Type-smart filtering
+    Object.entries(cleanedFilters).forEach(([key, value]) => {
         if (allowedFields.includes(key as keyof T)) {
-            (query as Record<string, any>)[key] = new RegExp(cleanedFilters[key], 'i');
+            const parsedValue = isNaN(value) ? value : Number(value);
+            (query as any)[key] = typeof parsedValue === 'string'
+                ? new RegExp(parsedValue, 'i')
+                : parsedValue;
         }
     });
 
-    // ✅ Validate and apply sorting
+    // 🔃 Sorting
     if (sortBy && allowedFields.includes(sortBy as keyof T)) {
         sort[sortBy] = order === 'desc' ? -1 : 1;
+    } else {
+        sort.createdAt = -1; // default sort
     }
 
-    return { query, sort };
+    return {
+        query: sanitizeFilter(query),
+        sort,
+    };
 }
