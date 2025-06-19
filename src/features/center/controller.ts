@@ -14,7 +14,7 @@ export const getAllCenters = async (req: Req, res: Response, next: NextFunction)
             req.query,
             ["name", "manager", "address"]
         );
-        const centers = await Center.find(query).sort(sort).populate('manager');
+        const centers = await Center.find(query).sort(sort).populate('manager').lean();
         if (page && limit) {
             const pageSize = Number(limit)
             const paginatedData = paginatedResponse(centers, +page, pageSize)

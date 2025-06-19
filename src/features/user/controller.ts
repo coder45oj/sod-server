@@ -48,7 +48,7 @@ export const fetchAllUsers = async (
       req.query,
       ["firstName", "lastName", "address", "center", "type"]
     );
-    const users = await User.find(query).sort(sort).populate('center', 'name');
+    const users = await User.find(query).sort(sort).populate('center', 'name').lean();
     if (page && limit) {
       const pageSize = Number(limit)
       const paginatedData = paginatedResponse(users, +page, pageSize)
