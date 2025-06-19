@@ -1,5 +1,5 @@
 {
-  "name": "SOD",
+  "name": "rccgsod",
   "version": "1.0.0",
   "description": "A database Manangement system",
   "main": "index.js",
