@@ -72,7 +72,6 @@ export const acceptInvite = async (req: Req, res: Response, next: NextFunction) 
 
         await user.save();
 
-        await center?.save()
         response(res, 200, "Invite accepted. Account setup is complete")
     } catch (err) {
         next(err)
