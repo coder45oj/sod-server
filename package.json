@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A database Manangement system",
   "main": "index.js",
-  "author": "Arawole Mercy",
+  "author": "Ola-Akande Ayokunle",
   "license": "MIT",
   "scripts": {
     "dev": "nodemon --exec ts-node -r dotenv/config ./src/index.ts",
