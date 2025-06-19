@@ -7,7 +7,7 @@ import errorHandler from "./middleware/error-handler";
 import { finalizeStudentRegistration } from "./features/payment/controller";
 
 const app: Application = express();
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT || 8010;
 
 app.use(cors());
 
