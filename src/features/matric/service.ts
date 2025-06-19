@@ -7,7 +7,7 @@ export const generateMatricNumber = async (year: number, departmentCode: string)
         { _id: counterId },
         { $inc: { lastSerial: 1 }, $setOnInsert: { year, departmentCode } },
         { new: true, upsert: true }
-    );
+    ).lean();
 
     const serial = counter.lastSerial.toString().padStart(4, '0');
     const matricNumber = `${year}${departmentCode}${serial}`;

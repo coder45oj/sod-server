@@ -38,9 +38,9 @@ export const getCenterById = async (req: Req, res: Response, next: NextFunction)
 };
 
 export const createCenter = async (req: Req, res: Response, next: NextFunction) => {
-    const { name, location, manager } = req.body;
+    const { name, address, manager } = req.body;
     try {
-        const newCenter = await Center.create({ name, location, manager });
+        const newCenter = await Center.create({ name, address, manager });
         response(res, 201, 'center created', newCenter);
     } catch (err) {
         next(err)
