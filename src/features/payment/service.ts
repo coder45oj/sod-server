@@ -1,9 +1,6 @@
 import stripePackage from "stripe";
 import { Config } from "./controller";
 
-// if (!process.env.STRIPE_SECRET_KEY) {
-//     throw new Error("STRIPE_SECRET_KEY is not defined in the environment variables.");
-// }
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
 export const createPaymentIntent = async (data: Config) => {
