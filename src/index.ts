@@ -22,7 +22,7 @@ connectDB().catch((err) => console.log(err));
 app.get("/", (req: Request, res: Response) => {
   return res
     .status(200)
-    .json({ status: "success", message: "Welcome to TheSTOW", data: null });
+    .json({ status: "success", message: "Welcome to SOD", data: null });
 });
 app.use("/api/v1", routes);
 app.use(errorHandler);
