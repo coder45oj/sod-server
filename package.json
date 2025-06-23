@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "nodemon --exec ts-node -r dotenv/config ./src/index.ts",
-    "server": "node --max-old-space-size=1024 ./node_modules/nodemon/bin/nodemon.js --exec ts-node -r dotenv/config ./src/index.ts",
+    "server": "node --max-old-space-size=1024 --exec ts-node -r dotenv/config ./src/index.ts",
     "build": "tsc",
     "start": "node --max-old-space-size=1024 dist/index.js"
   },
