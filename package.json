@@ -1,12 +1,12 @@
 {
   "name": "rccgsod",
   "version": "1.0.0",
-  "description": "A database Manangement system",
+  "description": "A system",
   "main": "index.js",
   "author": "Ola-Akande Ayokunle",
   "license": "MIT",
   "scripts": {
-    "dev": "nodemon --exec ts-node -r dotenv/config ./src/index.ts",
+    "dev": "nodemon --max-old-space-size=4096 --exec ts-node -r dotenv/config ./src/index.ts",
     "server": "node --max-old-space-size=1024 --exec ts-node -r dotenv/config ./src/index.ts",
     "build": "tsc",
     "start": "node --max-old-space-size=1024 dist/index.js"
