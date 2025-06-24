@@ -61,7 +61,7 @@ export const acceptInvite = async (req: Req, res: Response, next: NextFunction) 
         if (!user) return response(res, 400, "Invalid or expired token")
 
         // update center
-        const center = await Center.findOneAndUpdate({ _id: user.center }, { manager: user._id });
+        await Center.findOneAndUpdate({ _id: user.center }, { manager: user._id });
 
         user.firstName = firstName;
         user.lastName = lastName;

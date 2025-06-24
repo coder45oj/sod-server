@@ -9,6 +9,7 @@ if (!JWT_SECRET || !TOKEN_EXPIRY) {
 }
 
 export const signJWT = (payload: jwtPayload) => {
+
   const token = jwt.sign(payload, JWT_SECRET, {
     expiresIn: parseInt(TOKEN_EXPIRY, 10),
   });
@@ -16,6 +17,15 @@ export const signJWT = (payload: jwtPayload) => {
 };
 
 export const decodeJWT = (token: string): any => {
-  const decoded = jwt.verify(token, String(JWT_SECRET));
-  return decoded;
+
+  jwt.verify(token, String(JWT_SECRET), (err, decoded) => {
+    if (err) {
+      console.log("decoded called", JWT_SECRET, { err });
+      return err
+    } else {
+      console.log("decoded called", JWT_SECRET, { decoded });
+      return decoded
+    }
+  });
+  return null;
 };

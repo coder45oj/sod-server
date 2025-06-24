@@ -14,7 +14,7 @@ export const getUserById = async (
   next: NextFunction
 ) => {
   try {
-    const user = await User.findById(req.params._id);
+    const user = await User.findById(req.params._id).lean();
     if (!user) return response(res, 404, "User does not exist");
     return response(res, 200, "User details", user);
   } catch (error) {
@@ -52,7 +52,7 @@ export const fetchAllUsers = async (
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
       sort,
-      populate: "manager",
+      lean: true
     });
     return response(res, 200, "users fetched successfully", result);
   } catch (error) {
@@ -78,7 +78,7 @@ export const updateProfile = async (
       {
         new: true,
       }
-    );
+    ).lean();
     if (!updatedUser) return response(res, 404, "User does not exist");
     return response(res, 200, "Profile updated", updatedUser);
   } catch (error) {

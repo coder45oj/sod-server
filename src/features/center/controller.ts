@@ -18,6 +18,7 @@ export const getAllCenters = async (req: Req, res: Response, next: NextFunction)
             limit: req.query.limit ? Number(req.query.limit) : undefined,
             sort,
             populate: "manager",
+            lean: true
         });
         response(res, 200, "centers fetched successfully", result)
     } catch (err: any) {
@@ -27,7 +28,7 @@ export const getAllCenters = async (req: Req, res: Response, next: NextFunction)
 
 export const getCenterById = async (req: Req, res: Response, next: NextFunction) => {
     try {
-        const center = await Center.findById(req.params.id).populate('manager');
+        const center = await Center.findById(req.params.id).populate('manager').lean();
         if (!center) return response(res, 404, 'center not found')
         response(res, 200, 'center fetched successfully', center)
     } catch (err) {

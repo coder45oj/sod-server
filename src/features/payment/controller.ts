@@ -50,17 +50,12 @@ export const finalizeStudentRegistration = async (req: Request, res: Response, n
         if (event.type === "checkout.session.completed") {
             const session = event.data.object;
 
-            console.log({ session });
-
             // Extract metadata
             const userId = session.metadata?.user;
             if (!userId) return res.status(400).json({ message: "User ID missing in session metadata" });
             const student = await User.findById(userId);
             if (!student) return res.status(404).json({ message: "Student not found" });
             // create payment receipt
-
-            console.log({ session });
-
 
             const existingPayment = await Payment.findOne({ stripeSessionId: session.id });
             if (existingPayment) return res.status(200).json({ received: true });
