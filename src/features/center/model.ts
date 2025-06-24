@@ -1,27 +1,23 @@
-// models/Center.js
-import mongoose, { Document } from "mongoose";
-
-export interface CenterType extends Document {
-    _id: mongoose.Schema.Types.ObjectId;
+import mongoose, { Schema, Document, Model } from "mongoose";
+export interface CenterType {
     name: string;
-    address: string,
-    manager: mongoose.Schema.Types.ObjectId
+    address?: string;
+    manager?: mongoose.Types.ObjectId;
+
 }
 
-const centerSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        required: true,
-        unique: true,
-    },
-    address: String,
-    manager: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-    },
-}, {
-    timestamps: true,
-});
 
-const Center = mongoose.model('Center', centerSchema);
-export default Center
+
+export interface CenterDocument extends Document, CenterType { }
+
+const CenterSchema = new Schema<CenterDocument>(
+    {
+        name: { type: String, required: true },
+        address: { type: String },
+        manager: { type: Schema.Types.ObjectId, ref: "User" },
+    },
+    { timestamps: true }
+);
+
+const Center: Model<CenterDocument> = mongoose.model<CenterDocument>("Center", CenterSchema);
+export default Center;

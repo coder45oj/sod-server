@@ -1,31 +1,63 @@
-import { Document } from "mongoose";
+import { Document, Model } from "mongoose";
 
-const paginatedResponse = (dataset: Omit<Document<unknown, {}, {
-    [x: string]: any;
-}> & {
-    [x: string]: any;
-} & Required<{
-    _id: unknown;
-}>, never>[], page: number, pageSize: number) => {
-    const totalItems = dataset.length
-    const totalPages = Math.ceil(totalItems / pageSize)
-
-    if (page < 1 || page > totalPages) {
-        return
-    }
-    const start = (page - 1) * pageSize
-    const end = start + pageSize
-    const docs = dataset.slice(start, end)
-
-    return {
-        docs,
-        totalItems,
-        totalPages,
-        page,
-        pageSize,
-        next: page < totalPages ? page + 1 : null,
-        prev: page > 1 ? page - 1 : null
-    }
+interface PaginateOptions {
+    page?: number;
+    limit?: number;
+    sort?: any;
+    populate?: string | string[];
+    lean?: boolean;
 }
 
-export default paginatedResponse
+export async function paginateQuery<T extends Document>(
+    model: Model<T>,
+    query: object = {},
+    options: PaginateOptions = {}
+) {
+    const {
+        page,
+        limit,
+        sort = {},
+        populate,
+        lean = true,
+    } = options;
+
+    let dbQuery = model.find(query).sort(sort);
+
+    if (populate) dbQuery = dbQuery.populate(populate) as typeof dbQuery;
+    if (lean) dbQuery = dbQuery.lean();
+
+    // 🌀 Hybrid Logic
+    if (page && limit) {
+        const skip = (page - 1) * limit;
+        dbQuery = dbQuery.skip(skip).limit(limit);
+
+        const [docs, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            model.countDocuments(query),
+        ]);
+
+        const totalPages = Math.ceil(totalItems / limit);
+
+        return {
+            docs,
+            totalItems,
+            totalPages,
+            page,
+            pageSize: limit,
+            next: page < totalPages ? page + 1 : null,
+            prev: page > 1 ? page - 1 : null,
+        };
+    }
+
+    // 🔓 No Pagination Mode
+    const docs = await dbQuery.exec();
+    return {
+        docs,
+        totalItems: docs.length,
+        totalPages: 1,
+        page: 1,
+        pageSize: docs.length,
+        next: null,
+        prev: null,
+    };
+}

@@ -16,10 +16,10 @@ export default (
     message = error.errors[firstKey]?.message || "Validation Error";
   } else if (error instanceof Error.CastError) {
     message = "Invalid ID";
-  } else if (error.code === 11000) message = "Email is not available";
+  } else if (error.code === 11000) message = error.message || "Email is not available";
   else {
     message = error.message || "Internal Server Error";
   }
 
-  return response(res, 400, message);
+  return response(res, error.code || 400, message);
 };

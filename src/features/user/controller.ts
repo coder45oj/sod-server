@@ -4,9 +4,9 @@ import { Req } from "../../types";
 import { User, UserType } from "./model";
 import response from "../../utilities/response";
 import { deleteFile, fileUploader } from "../../middleware/file-handler";
-import { ObjectId, Schema } from "mongoose";
+import { Schema } from "mongoose";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
-import paginatedResponse from "../../utilities/pagination";
+import { paginateQuery } from "../../utilities/pagination";
 
 export const getUserById = async (
   req: Req,
@@ -48,14 +48,13 @@ export const fetchAllUsers = async (
       req.query,
       ["firstName", "lastName", "address", "center", "type"]
     );
-    const users = await User.find(query).sort(sort).populate('center', 'name').lean();
-    if (page && limit) {
-      const pageSize = Number(limit)
-      const paginatedData = paginatedResponse(users, +page, pageSize)
-      response(res, 200, "users fetched successfully", paginatedData)
-    } else {
-      return response(res, 200, "users fetched successfully", users);
-    }
+    const result = await paginateQuery(User, query, {
+      page: req.query.page ? Number(req.query.page) : undefined,
+      limit: req.query.limit ? Number(req.query.limit) : undefined,
+      sort,
+      populate: "manager",
+    });
+    return response(res, 200, "users fetched successfully", result);
   } catch (error) {
     next(error);
   }

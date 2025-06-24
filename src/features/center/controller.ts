@@ -1,8 +1,7 @@
 import { Req } from "../../types";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
-import paginatedResponse from "../../utilities/pagination";
+import { paginateQuery } from "../../utilities/pagination";
 import response from "../../utilities/response";
-import { UserType } from "../user/model";
 import Center, { CenterType } from "./model";
 import { NextFunction, Response } from 'express';
 
@@ -14,14 +13,13 @@ export const getAllCenters = async (req: Req, res: Response, next: NextFunction)
             req.query,
             ["name", "manager", "address"]
         );
-        const centers = await Center.find(query).sort(sort).populate('manager').lean();
-        if (page && limit) {
-            const pageSize = Number(limit)
-            const paginatedData = paginatedResponse(centers, +page, pageSize)
-            response(res, 200, "centers fetched successfully", paginatedData)
-        } else {
-            response(res, 200, "centers fetched successfully", centers)
-        }
+        const result = await paginateQuery(Center, query, {
+            page: req.query.page ? Number(req.query.page) : undefined,
+            limit: req.query.limit ? Number(req.query.limit) : undefined,
+            sort,
+            populate: "manager",
+        });
+        response(res, 200, "centers fetched successfully", result)
     } catch (err: any) {
         next(err)
     }

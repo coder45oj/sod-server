@@ -11,7 +11,7 @@ const router = Router();
 router.use("/auth", authRouter);
 router.use("/user", userRouter);
 router.use("/payment", paymentRouter);
-// router.use("/center", centerRouter);
-// router.use("/admin", adminRouter);
+router.use("/center", centerRouter);
+router.use("/admin", adminRouter);
 
 export default router;
