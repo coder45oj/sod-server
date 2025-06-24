@@ -1,3 +1,5 @@
+import { config } from "dotenv";
+config()
 import express, { Application, Request, Response, json } from "express";
 import cors from "cors";
 
