@@ -16,7 +16,7 @@ export const signup = async (req: Req, res: Response, next: NextFunction) => {
     })
 
     if (exists) return response(res, 409, "email already exists")
-    const creationResult = await createUser(req.body);
+    const creationResult = await createUser({ ...req.body, center: req.body.centerId });
     if (!creationResult.status) throw creationResult.data;
     const token = signJWT({ _id: creationResult.data._id });
     await mailer(

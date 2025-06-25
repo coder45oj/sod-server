@@ -3,12 +3,14 @@ import stripePackage from "stripe";
 import { Req } from "../../types";
 import response from "../../utilities/response";
 import { createPaymentIntent } from "./service";
-import { Schema } from "mongoose";
+import { Model, Schema } from "mongoose";
 import { generateMatricNumber } from "../matric/service";
 import { User } from "../user/model";
-import Payment from "./model";
+import Payment, { PaymentType } from "./model";
 import mailer from "../../service/mailer";
 import moment from "moment";
+import { paginateQuery } from "../../utilities/pagination";
+import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 export interface Config {
@@ -92,6 +94,28 @@ export const finalizeStudentRegistration = async (req: Request, res: Response, n
         }
     } catch (error) {
         next(error)
+    }
+}
+
+export const getPaymentHistory = async (req: Req, res: Response, next: NextFunction) => {
+    const userId = req.user?._id
+    const { page, limit, search,
+        searchFields = '', sortBy, order, ...filters } = req.query
+    try {
+        const { query, sort } = buildQueryOptions<PaymentType>(
+            req.query,
+            ["amount", "paidAt", "status"]
+        );
+        const result = await paginateQuery(Payment, query, {
+            page: req.query.page ? Number(req.query.page) : undefined,
+            limit: req.query.limit ? Number(req.query.limit) : undefined,
+            sort,
+            populate: "studentId",
+            lean: true
+        });
+        response(res, 200, "payments fetched successfully", result)
+    } catch (err: any) {
+        next(err)
     }
 }
 

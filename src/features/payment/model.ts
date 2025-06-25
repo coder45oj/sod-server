@@ -1,9 +1,22 @@
-import mongoose from "mongoose";
+import mongoose, { Model, Schema } from "mongoose";
 
-const PaymentSchema = new mongoose.Schema({
+import { Document } from "mongoose";
+export interface PaymentType extends Document {
+    studentId: Schema.Types.ObjectId;
+    stripeSessionId: string;
+    amount: number;
+    status: string;
+    paidAt: Date;
+    createdAt: Date
+}
+
+
+
+
+const PaymentSchema = new Schema({
     studentId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Student',
+        ref: 'User',
         required: true,
     },
     stripeSessionId: {
@@ -32,6 +45,6 @@ const PaymentSchema = new mongoose.Schema({
     },
 }, { timestamps: true });
 
-const Payment = mongoose.model("Payment", PaymentSchema)
+const Payment = mongoose.model<PaymentType>("Payment", PaymentSchema)
 
 export default Payment

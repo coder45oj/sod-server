@@ -11,7 +11,6 @@ export default async (req: Req, res: Response, next: NextFunction) => {
       const token = req.headers.authorization.split(" ");
       if (token.length !== 2 || token[0] !== "Bearer")
         return response(res, 401, "Action cannot be completed");
-      console.log({ token });
       const decoded = decodeJWT(token[1]);
 
       if (!decoded._id) return response(res, 401, "Invalid token");
