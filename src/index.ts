@@ -19,7 +19,7 @@ app.post(
   finalizeStudentRegistration
 );
 app.use(json());
-// connectDB().catch((err) => console.log(err));
+connectDB().catch((err) => console.log(err));
 
 app.get("/", (req: Request, res: Response) => {
   return res
