@@ -50,6 +50,7 @@ const mailer = async (
       data: contextData,
     },
   };
+  console.log("Templates path:", templatesPath);
   try {
     const data = await transporter.sendMail(mailOptions);
     return data;
