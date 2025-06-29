@@ -2,45 +2,54 @@ import nodemailer from "nodemailer";
 import hbs from "nodemailer-express-handlebars";
 import path from "path";
 
-// email transporter
-let transporter = nodemailer.createTransport({
+const isProd = process.env.NODE_ENV === "production";
+
+// Dynamically resolve the templates path
+const templatesPath = isProd
+  ? path.join(__dirname, "templates") // after build: ./dist/templates
+  : path.join(__dirname, "../templates"); // during dev: ./src/templates
+
+const transporter = nodemailer.createTransport({
   // host: "premium230.web-hosting.com",
   // port: 465,
   // secure: true, // true for 465, false for other ports
   service: "gmail",
   auth: {
-    user: process.env.MAIL_SENDER, // generated ethereal user
-    pass: process.env.MAIL_PASSWORD, // generated ethereal password
+    user: process.env.MAIL_SENDER,
+    pass: process.env.MAIL_PASSWORD,
   },
 });
 
-export default async (
+// Configure handlebars templates only once
+transporter.use(
+  "compile",
+  hbs({
+    viewEngine: {
+      extname: ".hbs",
+      layoutsDir: templatesPath,
+      defaultLayout: "",
+      partialsDir: templatesPath,
+    },
+    viewPath: templatesPath,
+    extName: ".hbs",
+  })
+);
+
+const mailer = async (
   to: string,
   subject: string,
-  data: object,
-  template: string
+  contextData: object,
+  templateName: string
 ) => {
   const mailOptions = {
     from: process.env.MAIL_SENDER,
-    to: to,
-    subject: subject,
-    template: template,
-    context: { data: data },
+    to,
+    subject,
+    template: templateName,
+    context: {
+      data: contextData,
+    },
   };
-
-  transporter.use(
-    "compile",
-    hbs({
-      viewEngine: {
-        extname: ".hbs",
-        layoutsDir: path.join(__dirname, "../templates/"),
-        defaultLayout: "",
-        partialsDir: path.join(__dirname, "../templates/"),
-      },
-      viewPath: path.join(__dirname, "../templates/"),
-      extName: ".hbs",
-    })
-  );
   try {
     const data = await transporter.sendMail(mailOptions);
     return data;
@@ -49,3 +58,5 @@ export default async (
     return error;
   }
 };
+
+export default mailer
