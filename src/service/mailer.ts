@@ -6,7 +6,7 @@ const isProd = process.env.NODE_ENV === "production";
 
 // Dynamically resolve the templates path
 const templatesPath = isProd
-  ? path.join(__dirname, "templates") // after build: ./dist/templates
+  ? path.join(__dirname, "./templates") // after build: ./dist/templates
   : path.join(__dirname, "../templates"); // during dev: ./src/templates
 
 const transporter = nodemailer.createTransport({
