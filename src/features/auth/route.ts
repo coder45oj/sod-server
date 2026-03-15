@@ -13,10 +13,17 @@ import authenticator from "../../middleware/authenticator";
 import { userValidator, passwordValidator } from "../user/validator";
 import validator from "../../middleware/validator";
 import { acceptInvite } from "../admin/controller";
+import validateRegistrationOpen from "../../middleware/validateRegistrationOpen";
 
 const router = Router();
 
-router.post("/register", userValidator, validator, signup);
+router.post(
+  "/register",
+  validateRegistrationOpen,
+  userValidator,
+  validator,
+  signup,
+);
 router.post("/verify-Email", verifyEmail);
 router.post("/accept-invite/:token", acceptInvite);
 router.post("/request-token", requestResendPassword);
@@ -26,7 +33,7 @@ router.post(
   authenticator,
   passwordValidator,
   validator,
-  changePassword
+  changePassword,
 );
 router.post("/login", login);
 router.post("/logout", authenticator, logout);
