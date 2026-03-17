@@ -12,23 +12,30 @@ import { Req } from "../../types";
 export const signup = async (req: Req, res: Response, next: NextFunction) => {
   try {
     const exists = await User.findOne({
-      email: req.body.email
-    })
+      email: req.body.email,
+    });
 
-    if (exists) return response(res, 409, "email already exists")
-    const creationResult = await createUser({ ...req.body, center: req.body.centerId });
+    if (exists) return response(res, 409, "email already exists");
+    const creationResult = await createUser({
+      ...req.body,
+      center: req.body.centerId,
+    });
     if (!creationResult.status) throw creationResult.data;
     const token = signJWT({ _id: creationResult.data._id });
     await mailer(
       creationResult.data.email,
       "Welcome to School of Disciples – Complete Your Registration",
-      { paymentLink: process.env.BASEURL + "/payment/" + token, user: creationResult.data.lastName + " " + creationResult.data.firstName },
-      "link_to_payment"
+      {
+        paymentLink: process.env.BASEURL + "/payment/" + token,
+        user:
+          creationResult.data.lastName + " " + creationResult.data.firstName,
+      },
+      "link_to_payment",
     );
     return response(
       res,
       201,
-      "Thanks for signing up, a link has been sent to your mail to make payment"
+      "Thanks for signing up, a link has been sent to your mail to make payment",
     );
   } catch (error) {
     next(error);
@@ -38,7 +45,7 @@ export const signup = async (req: Req, res: Response, next: NextFunction) => {
 export const verifyEmail = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { token, email } = req.body;
@@ -54,7 +61,7 @@ export const verifyEmail = async (
 export const requestResendPassword = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { email, type } = req.body;
@@ -80,7 +87,7 @@ export const requestResendPassword = async (
 export const resetPassword = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { token, password, email } = req.body;
@@ -88,7 +95,7 @@ export const resetPassword = async (
       token,
       email,
       "resetPassword",
-      password
+      password,
     );
     if (!verifyTokenResult.status)
       return response(res, 401, verifyTokenResult.message);
@@ -101,7 +108,7 @@ export const resetPassword = async (
 export const changePassword = async (
   req: Req,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { oldPassword, password } = req.body;
@@ -120,9 +127,8 @@ export const changePassword = async (
 export const login = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
-
   try {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
@@ -134,26 +140,29 @@ export const login = async (
       return response(
         res,
         402,
-        "Your account has not been activated, Kindly verify your mail to activate your account"
+        "Your account has not been activated, Kindly verify your mail to activate your account",
       );
     if (user.deactivated)
       return response(
         res,
         403,
-        "Your account has been deactivated, kindly contact the customer care to reactivate your account"
+        "Your account has been deactivated, kindly contact the customer care to reactivate your account",
       );
-    if (user.type === "user")
-      return response(
-        res,
-        400,
-        "Invalid user account"
-      );
+    // if (user.type === "user")
+    //   return response(
+    //     res,
+    //     400,
+    //     "Invalid user account"
+    //   );
     const token = signJWT({ _id: user._id });
     await User.findByIdAndUpdate(user._id, { status: "active" });
 
     // Re-fetch user data without password
     const sanitizedUser = await User.findById(user._id).select("-password");
-    return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, { token, user: sanitizedUser });
+    return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, {
+      token,
+      user: sanitizedUser,
+    });
   } catch (error) {
     next(error);
   }
