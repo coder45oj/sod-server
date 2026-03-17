@@ -32,11 +32,7 @@ export const signup = async (req: Req, res: Response, next: NextFunction) => {
       },
       "link_to_payment",
     );
-    return response(
-      res,
-      201,
-      "Thanks for signing up, a link has been sent to your mail to make payment",
-    );
+    return response(res, 201, "Your account was successfully created.");
   } catch (error) {
     next(error);
   }
