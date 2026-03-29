@@ -62,7 +62,7 @@ const userSchema: Schema = new Schema(
     departmentCode: { type: String, default: "SOD" },
     admissionYear: Number,
     matricNumber: { type: String, sparse: true },
-    paymentStatus: { type: String, enum: ["paid", "pending", "failed"] },
+    paymentStatus: { type: String, enum: ["paid", "pending", "failed"], default: "pending" },
     emailVerified: {
       type: Boolean,
       default: false,

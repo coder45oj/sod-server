@@ -28,19 +28,44 @@ export const userRegistrationPayment = async (
 ) => {
   const userId = req.user?._id;
 
-  const config = {
-    user: userId,
-    amount: 1000,
-    currency: "usd",
-    successUrl: process.env.BASEURL + "?success=true",
-    cancelUrl: process.env.BASEURL + "?success=false",
-  };
-
   try {
+    // Check if user exists
+    const user = await User.findById(userId);
+    if (!user) {
+      return response(res, 404, "User not found");
+    }
+
+    // Check if user has already completed payment
+    if (user.paymentStatus === "paid" && user.matricNumber) {
+      return response(
+        res,
+        400,
+        "You have already completed your registration payment",
+      );
+    }
+
+    // Check for existing successful payment in payment records
+    const existingPayment = await Payment.findOne({
+      studentId: userId,
+      status: "paid",
+    });
+
+    if (existingPayment) {
+      return response(res, 400, "Payment already completed");
+    }
+
+    const config = {
+      user: userId,
+      amount: 1000,
+      currency: "usd",
+      successUrl: process.env.BASEURL + "?success=true",
+      cancelUrl: process.env.BASEURL + "?success=false",
+    };
+
     const session = await createPaymentIntent(config);
     response(res, 200, "", { url: session.url });
   } catch (error) {
-    next();
+    next(error);
   }
 };
 
