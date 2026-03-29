@@ -4,27 +4,27 @@ import { Config } from "./controller";
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
 export const createPaymentIntent = async (data: Config) => {
-    const session = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
-        line_items: [
-            {
-                price_data: {
-                    currency: data.currency,
-                    product_data: {
-                        name: "Registration Fee",
-                    },
-                    unit_amount: data.amount,
-                },
-                quantity: 1,
-            },
-        ],
-        metadata: {
-            user: data.user ? data.user.toString() : "",
+  const session = await stripe.checkout.sessions.create({
+    payment_method_types: ["card"],
+    line_items: [
+      {
+        price_data: {
+          currency: data.currency,
+          product_data: {
+            name: "Registration Fee",
+          },
+          unit_amount: data.amount,
         },
-        mode: "payment",
-        success_url: data.successUrl,
-        cancel_url: data.cancelUrl,
-    });
+        quantity: 1,
+      },
+    ],
+    metadata: {
+      user: data.user ? data.user.toString() : "",
+    },
+    mode: "payment",
+    success_url: data.successUrl,
+    cancel_url: data.cancelUrl,
+  });
 
-    return session;
+  return session;
 };
