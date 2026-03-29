@@ -179,3 +179,52 @@ export const getPaymentHistory = async (
     next(err);
   }
 };
+
+export const getUserPaymentHistory = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  const requestingUser = req.user;
+  const targetUserId = req.params.userId;
+
+  try {
+    // Verify target user exists
+    const targetUser = await User.findById(targetUserId);
+    if (!targetUser) {
+      return response(res, 404, "User not found");
+    }
+
+    // Check access permissions
+    const isAdmin = requestingUser?.type === "admin" || requestingUser?.type === "super";
+    const isOwner = requestingUser?._id.toString() === targetUserId;
+    const isCoordinator = requestingUser?.type === "coordinator" && 
+                          requestingUser?.center?.toString() === targetUser.center?.toString();
+
+    if (!isAdmin && !isOwner && !isCoordinator) {
+      return response(res, 403, "You do not have permission to view this user's payment history");
+    }
+
+    // Fetch payment history for the specific user
+    const { query, sort } = buildQueryOptions<PaymentType>(req.query, [
+      "amount",
+      "paidAt",
+      "status",
+    ]);
+
+    // Override query to filter by specific user
+    query.studentId = targetUserId;
+
+    const result = await paginateQuery(Payment, query, {
+      page: req.query.page ? Number(req.query.page) : undefined,
+      limit: req.query.limit ? Number(req.query.limit) : undefined,
+      sort,
+      populate: "studentId",
+      lean: true,
+    });
+
+    response(res, 200, "User payment history fetched successfully", result);
+  } catch (err: any) {
+    next(err);
+  }
+};
