@@ -44,6 +44,14 @@ export const fetchAllUsers = async (
   const { page, limit, search,
     searchFields = '', sortBy, order, ...filters } = req.query
   try {
+    // If the user is a coordinator, they should only be able to fetch users from their own center
+    if (req.user?.type === "coordinator" && req.user?.center) {
+      if (req.query.center && req.query.center !== req.user.center.toString()) {
+        return response(res, 403, "You can only view users in your own center");
+      }
+      req.query.center = req.user.center.toString();
+    }
+
     const { query, sort } = buildQueryOptions<UserType>(
       req.query,
       ["firstName", "lastName", "address", "center", "type"]

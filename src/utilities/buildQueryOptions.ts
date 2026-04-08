@@ -56,9 +56,19 @@ export function buildQueryOptions<T extends Record<string, any>>(
     Object.entries(cleanedFilters).forEach(([key, value]) => {
         if (allowedFields.includes(key as keyof T)) {
             const parsedValue = isNaN(value) ? value : Number(value);
-            (query as any)[key] = typeof parsedValue === 'string'
-                ? new RegExp(parsedValue, 'i')
-                : parsedValue;
+            
+            if (typeof parsedValue === 'string') {
+                // Exact match for ObjectIds or boolean strings, otherwise regex
+                if (mongoose.Types.ObjectId.isValid(parsedValue) && parsedValue.length === 24) {
+                    (query as any)[key] = parsedValue;
+                } else if (parsedValue === 'true' || parsedValue === 'false') {
+                    (query as any)[key] = parsedValue === 'true';
+                } else {
+                    (query as any)[key] = new RegExp(parsedValue, 'i');
+                }
+            } else {
+                (query as any)[key] = parsedValue;
+            }
         }
     });
 

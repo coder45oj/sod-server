@@ -167,6 +167,32 @@ export const getPaymentHistory = async (
       "paidAt",
       "status",
     ]);
+
+    // Role-based access control for fetching payments
+    if (req.user?.type === "user") {
+      // Regular users can only see their own payments
+      query.studentId = userId;
+    } else if (req.user?.type === "coordinator") {
+      // Coordinators can only see payments of students in their center
+      if (req.query.center && req.query.center !== req.user.center?.toString()) {
+        return response(res, 403, "You can only view payments in your own center");
+      }
+      
+      const targetCenter = req.user.center;
+      if (targetCenter) {
+        const usersInCenter = await User.find({ center: targetCenter }, "_id").lean();
+        const userIds = usersInCenter.map((u) => u._id);
+        query.studentId = { $in: userIds };
+      }
+    } else if (req.user?.type === "admin" || req.user?.type === "super") {
+      // Admins can filter by center if provided
+      if (req.query.center) {
+        const usersInCenter = await User.find({ center: req.query.center }, "_id").lean();
+        const userIds = usersInCenter.map((u) => u._id);
+        query.studentId = { $in: userIds };
+      }
+    }
+
     const result = await paginateQuery(Payment, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
