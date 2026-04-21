@@ -100,11 +100,39 @@ export const finalizeStudentRegistration = async (
         stripeSessionId: session.id,
       });
       if (existingPayment) return res.status(200).json({ received: true });
+
+      let receiptUrl: string | undefined;
+      const paymentIntentId =
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id;
+
+      if (paymentIntentId) {
+        try {
+          const paymentIntent = await stripe.paymentIntents.retrieve(
+            paymentIntentId,
+            {
+              expand: ["latest_charge"],
+            },
+          );
+
+          const latestCharge = paymentIntent.latest_charge;
+          if (latestCharge && typeof latestCharge !== "string") {
+            receiptUrl = latestCharge.receipt_url || undefined;
+          }
+        } catch (stripeErr) {
+          console.warn("Failed to fetch Stripe receipt URL", stripeErr);
+        }
+      }
+
       const payment = await Payment.create({
         studentId: student?._id,
         stripeSessionId: session.id,
         amount: session.amount_subtotal,
         status: "paid",
+        receiptUrl,
+        description: "Registration Fee",
+        paymentType: "registration",
         paidAt: new Date(),
       });
       if (student && !student.matricNumber) {
@@ -174,20 +202,33 @@ export const getPaymentHistory = async (
       query.studentId = userId;
     } else if (req.user?.type === "coordinator") {
       // Coordinators can only see payments of students in their center
-      if (req.query.center && req.query.center !== req.user.center?.toString()) {
-        return response(res, 403, "You can only view payments in your own center");
+      if (
+        req.query.center &&
+        req.query.center !== req.user.center?.toString()
+      ) {
+        return response(
+          res,
+          403,
+          "You can only view payments in your own center",
+        );
       }
-      
+
       const targetCenter = req.user.center;
       if (targetCenter) {
-        const usersInCenter = await User.find({ center: targetCenter }, "_id").lean();
+        const usersInCenter = await User.find(
+          { center: targetCenter },
+          "_id",
+        ).lean();
         const userIds = usersInCenter.map((u) => u._id);
         query.studentId = { $in: userIds };
       }
     } else if (req.user?.type === "admin" || req.user?.type === "super") {
       // Admins can filter by center if provided
       if (req.query.center) {
-        const usersInCenter = await User.find({ center: req.query.center }, "_id").lean();
+        const usersInCenter = await User.find(
+          { center: req.query.center },
+          "_id",
+        ).lean();
         const userIds = usersInCenter.map((u) => u._id);
         query.studentId = { $in: userIds };
       }
@@ -197,7 +238,12 @@ export const getPaymentHistory = async (
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
       sort,
-      populate: "studentId",
+      populate: {
+        path: "studentId",
+        populate: {
+          path: "center",
+        },
+      },
       lean: true,
     });
     response(res, 200, "payments fetched successfully", result);
@@ -222,13 +268,19 @@ export const getUserPaymentHistory = async (
     }
 
     // Check access permissions
-    const isAdmin = requestingUser?.type === "admin" || requestingUser?.type === "super";
+    const isAdmin =
+      requestingUser?.type === "admin" || requestingUser?.type === "super";
     const isOwner = requestingUser?._id.toString() === targetUserId;
-    const isCoordinator = requestingUser?.type === "coordinator" && 
-                          requestingUser?.center?.toString() === targetUser.center?.toString();
+    const isCoordinator =
+      requestingUser?.type === "coordinator" &&
+      requestingUser?.center?.toString() === targetUser.center?.toString();
 
     if (!isAdmin && !isOwner && !isCoordinator) {
-      return response(res, 403, "You do not have permission to view this user's payment history");
+      return response(
+        res,
+        403,
+        "You do not have permission to view this user's payment history",
+      );
     }
 
     // Fetch payment history for the specific user
@@ -245,7 +297,12 @@ export const getUserPaymentHistory = async (
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
       sort,
-      populate: "studentId",
+      populate: {
+        path: "studentId",
+        populate: {
+          path: "center",
+        },
+      },
       lean: true,
     });
 

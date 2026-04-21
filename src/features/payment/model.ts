@@ -2,49 +2,63 @@ import mongoose, { Model, Schema } from "mongoose";
 
 import { Document } from "mongoose";
 export interface PaymentType extends Document {
-    studentId: Schema.Types.ObjectId;
-    stripeSessionId: string;
-    amount: number;
-    status: string;
-    paidAt: Date;
-    createdAt: Date
+  studentId: Schema.Types.ObjectId;
+  stripeSessionId: string;
+  amount: number;
+  currency: string;
+  description: string;
+  paymentType: "registration" | "manuals" | "custom";
+  status: string;
+  paidAt: Date;
+  receiptUrl?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-
-
-
-const PaymentSchema = new Schema({
+const PaymentSchema = new Schema(
+  {
     studentId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
     stripeSessionId: {
-        type: String,
-        required: true,
-        unique: true,
+      type: String,
+      required: true,
+      unique: true,
     },
     amount: {
-        type: Number,
-        required: true, // in cents (e.g., 5000 = $50.00)
+      type: Number,
+      required: true, // in cents (e.g., 5000 = $50.00)
     },
     currency: {
-        type: String,
-        default: 'usd',
+      type: String,
+      default: "usd",
     },
     status: {
-        type: String,
-        enum: ['pending', 'paid', 'failed'],
-        default: 'pending',
+      type: String,
+      enum: ["pending", "paid", "failed"],
+      default: "pending",
     },
     paidAt: {
-        type: Date,
+      type: Date,
     },
     receiptUrl: {
-        type: String,
+      type: String,
     },
-}, { timestamps: true });
+    description: {
+      type: String,
+      default: "Registration Fee",
+    },
+    paymentType: {
+      type: String,
+      enum: ["registration", "manuals", "custom"],
+      default: "registration",
+    },
+  },
+  { timestamps: true },
+);
 
-const Payment = mongoose.model<PaymentType>("Payment", PaymentSchema)
+const Payment = mongoose.model<PaymentType>("Payment", PaymentSchema);
 
-export default Payment
+export default Payment;
