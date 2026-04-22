@@ -23,14 +23,14 @@ export interface UserType extends Document {
   center: Schema.Types.ObjectId;
   address: string;
   state: string;
-  description: string;
-  socialLinks?: {
-    twitter?: string;
-    instagram?: string;
-    facebook?: string;
-    linkedin?: string;
-    tiktok?: string;
-  };
+  // description: string;
+  // socialLinks?: {
+  //   twitter?: string;
+  //   instagram?: string;
+  //   facebook?: string;
+  //   linkedin?: string;
+  //   tiktok?: string;
+  // };
   age: string;
   birthday: Date;
   gender: string;
@@ -94,16 +94,16 @@ const userSchema: Schema = new Schema(
     state: {
       type: String,
     },
-    description: {
-      type: String,
-    },
-    socialLinks: {
-      twitter: { type: String },
-      instagram: { type: String },
-      facebook: { type: String },
-      linkedin: { type: String },
-      tiktok: { type: String },
-    },
+    // description: {
+    //   type: String,
+    // },
+    // socialLinks: {
+    //   twitter: { type: String },
+    //   instagram: { type: String },
+    //   facebook: { type: String },
+    //   linkedin: { type: String },
+    //   tiktok: { type: String },
+    // },
     age: {
       type: Number,
       min: 0,
