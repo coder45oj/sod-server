@@ -22,7 +22,15 @@ export interface UserType extends Document {
   type: string;
   center: Schema.Types.ObjectId;
   address: string;
+  state: string;
   description: string;
+  socialLinks?: {
+    twitter?: string;
+    instagram?: string;
+    facebook?: string;
+    linkedin?: string;
+    tiktok?: string;
+  };
   age: string;
   birthday: Date;
   gender: string;
@@ -37,13 +45,13 @@ const userSchema: Schema = new Schema(
     firstName: {
       type: String,
       required: function (this: UserType) {
-        return this.status === 'active';
+        return this.status === "active";
       },
     },
     lastName: {
       type: String,
       required: function (this: UserType) {
-        return this.status === 'active';
+        return this.status === "active";
       },
     },
     email: {
@@ -56,13 +64,17 @@ const userSchema: Schema = new Schema(
     password: {
       type: String,
       required: function (this: UserType) {
-        return this.status === 'active';
+        return this.status === "active";
       },
     },
     departmentCode: { type: String, default: "SOD" },
     admissionYear: Number,
     matricNumber: { type: String, sparse: true },
-    paymentStatus: { type: String, enum: ["paid", "pending", "failed"], default: "pending" },
+    paymentStatus: {
+      type: String,
+      enum: ["paid", "pending", "failed"],
+      default: "pending",
+    },
     emailVerified: {
       type: Boolean,
       default: false,
@@ -74,13 +86,23 @@ const userSchema: Schema = new Schema(
     },
     center: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Center'
+      ref: "Center",
     },
     address: {
       type: String,
     },
+    state: {
+      type: String,
+    },
     description: {
       type: String,
+    },
+    socialLinks: {
+      twitter: { type: String },
+      instagram: { type: String },
+      facebook: { type: String },
+      linkedin: { type: String },
+      tiktok: { type: String },
     },
     age: {
       type: Number,
@@ -110,7 +132,7 @@ const userSchema: Schema = new Schema(
     deactivated: { type: Boolean, required: true, default: false },
   },
 
-  { timestamps: true }
+  { timestamps: true },
 );
 
 userSchema.pre("save", function (next) {
@@ -124,8 +146,8 @@ userSchema.index(
   { matricNumber: 1 },
   {
     unique: true,
-    partialFilterExpression: { matricNumber: { $exists: true, $ne: null } }
-  }
+    partialFilterExpression: { matricNumber: { $exists: true, $ne: null } },
+  },
 );
 
 export const User = model<UserType>("User", userSchema);

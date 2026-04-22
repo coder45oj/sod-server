@@ -6,7 +6,7 @@ export const passwordValidator = [
     .notEmpty()
     .isStrongPassword()
     .withMessage(
-      "Password must be at least 8 characters including a lowercase letter, an uppercase letter,a special symbol and a number"
+      "Password must be at least 8 characters including a lowercase letter, an uppercase letter,a special symbol and a number",
     ),
 ];
 
@@ -49,6 +49,16 @@ export const createUserValidator = [
 ];
 
 export const updateUserValidator = [
-  body("firstName", "firstName is required").trim().notEmpty().isString().toLowerCase(),
-  body("lastName", "lastName is required").trim().notEmpty().isString().toLowerCase(),
+  body("firstName").optional().trim().isString().toLowerCase(),
+  body("lastName").optional().trim().isString().toLowerCase(),
+  body("phone").optional().trim().isString(),
+  body("address").optional().trim().isString(),
+  body("state").optional().trim().isString(),
+  body("description").optional().trim().isString(),
+  body("birthday").optional().isISO8601().toDate(),
+  body("socialLinks.twitter").optional().trim().isString(),
+  body("socialLinks.instagram").optional().trim().isString(),
+  body("socialLinks.facebook").optional().trim().isString(),
+  body("socialLinks.linkedin").optional().trim().isString(),
+  body("socialLinks.tiktok").optional().trim().isString(),
 ];
