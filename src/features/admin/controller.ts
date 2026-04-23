@@ -32,6 +32,9 @@ export const inviteCoordinator = async (
       existing.center = centerId;
       existing.status = "inactive";
       existing.deactivated = true;
+      existing.coordinatorAssignedAt = new Date();
+      existing.coordinatorUnassignedAt = null;
+      existing.coordinatorUnassignedReason = null;
       existing.unassignedAt = null;
       await existing.save();
       invitedUser = existing;
@@ -42,6 +45,9 @@ export const inviteCoordinator = async (
         type: "coordinator",
         status: "inactive",
         deactivated: true,
+        coordinatorAssignedAt: new Date(),
+        coordinatorUnassignedAt: null,
+        coordinatorUnassignedReason: null,
         unassignedAt: null,
       });
     }
@@ -83,11 +89,159 @@ export const acceptInvite = async (
     user.emailVerified = true;
     user.status = "active";
     user.deactivated = false;
+    user.coordinatorAssignedAt = user.coordinatorAssignedAt || new Date();
+    user.coordinatorUnassignedAt = null;
+    user.coordinatorUnassignedReason = null;
     user.unassignedAt = null;
 
     await user.save();
 
     response(res, 200, "Invite accepted. Account setup is complete");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateCoordinatorAssignment = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  const session = await mongoose.startSession();
+  try {
+    const { id } = req.params;
+    const { centerId, reason } = req.body as {
+      centerId?: string | null;
+      reason?: string;
+    };
+
+    if (centerId === undefined) {
+      return response(res, 400, "centerId is required");
+    }
+
+    const user = await User.findById(id).session(session);
+    if (!user) return response(res, 404, "User not found");
+    if (user.type !== "coordinator") {
+      return response(res, 400, "Only coordinators can be assigned to centers");
+    }
+
+    const now = new Date();
+    const currentCenterId = user.center ? user.center.toString() : null;
+    const nextCenterId = centerId ? centerId.toString() : null;
+
+    if (currentCenterId === nextCenterId) {
+      return response(res, 200, "Coordinator assignment unchanged", {
+        user,
+      });
+    }
+
+    await session.withTransaction(async () => {
+      if (nextCenterId) {
+        const targetCenter =
+          await Center.findById(nextCenterId).session(session);
+        if (!targetCenter) {
+          throw new Error("center not found");
+        }
+
+        const targetManagerId = targetCenter.manager?.toString();
+        if (targetManagerId && targetManagerId !== user._id.toString()) {
+          const conflict = new Error("center already has a coordinator");
+          (conflict as Error & { statusCode?: number }).statusCode = 409;
+          throw conflict;
+        }
+
+        if (currentCenterId && currentCenterId !== nextCenterId) {
+          const previousCenter =
+            await Center.findById(currentCenterId).session(session);
+          if (
+            previousCenter &&
+            previousCenter.manager?.toString() === user._id.toString()
+          ) {
+            previousCenter.manager = null as unknown as mongoose.Types.ObjectId;
+            await previousCenter.save({ session });
+          }
+        }
+
+        targetCenter.manager = user._id as unknown as mongoose.Types.ObjectId;
+        await targetCenter.save({ session });
+
+        user.center = targetCenter._id;
+        user.status = "active";
+        user.deactivated = false;
+        user.coordinatorAssignedAt = now;
+        user.coordinatorUnassignedAt = null;
+        user.coordinatorUnassignedReason = null;
+        user.unassignedAt = null;
+      } else {
+        if (currentCenterId) {
+          const previousCenter =
+            await Center.findById(currentCenterId).session(session);
+          if (
+            previousCenter &&
+            previousCenter.manager?.toString() === user._id.toString()
+          ) {
+            previousCenter.manager = null as unknown as mongoose.Types.ObjectId;
+            await previousCenter.save({ session });
+          }
+        }
+
+        user.center = null as unknown as mongoose.Schema.Types.ObjectId;
+        user.coordinatorUnassignedAt = now;
+        user.coordinatorUnassignedReason = reason || null;
+        user.unassignedAt = now;
+      }
+
+      await user.save({ session });
+    });
+
+    const updatedUser = await User.findById(user._id).populate("center").lean();
+    return response(res, 200, "Coordinator assignment updated", {
+      user: updatedUser,
+    });
+  } catch (err: any) {
+    const statusCode = err?.statusCode || 400;
+    if (err?.message === "center not found") {
+      return response(res, 404, "Center not found");
+    }
+    if (err?.message === "center already has a coordinator") {
+      return response(res, 409, "Center already has a coordinator");
+    }
+    if (err?.message) {
+      return response(res, statusCode, err.message);
+    }
+    next(err);
+  } finally {
+    session.endSession();
+  }
+};
+
+export const updateCoordinatorDeactivation = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const { deactivated } = req.body as { deactivated?: boolean };
+
+    if (typeof deactivated !== "boolean") {
+      return response(res, 400, "deactivated is required");
+    }
+
+    const user = await User.findById(id);
+    if (!user) return response(res, 404, "User not found");
+    if (user.type !== "coordinator") {
+      return response(res, 400, "Only coordinators can be deactivated");
+    }
+
+    user.deactivated = deactivated;
+    user.status = deactivated ? "inactive" : "active";
+    await user.save();
+
+    const updatedUser = await User.findById(user._id).populate("center").lean();
+    return response(res, 200, "Coordinator deactivation updated", {
+      user: updatedUser,
+    });
   } catch (err) {
     next(err);
   }

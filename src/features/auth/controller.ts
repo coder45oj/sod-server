@@ -9,6 +9,19 @@ import mailer from "../../service/mailer";
 import { signJWT } from "../../utilities/JWT";
 import { Req } from "../../types";
 
+const getCoordinatorStatus = (user: {
+  type?: string;
+  emailVerified?: boolean;
+  deactivated?: boolean;
+  center?: unknown;
+}) => {
+  if (user.type !== "coordinator") return undefined;
+  if (!user.emailVerified) return "pending";
+  if (user.deactivated) return "deactivated";
+  if (!user.center) return "unassigned";
+  return "assigned";
+};
+
 export const signup = async (req: Req, res: Response, next: NextFunction) => {
   try {
     const exists = await User.findOne({
@@ -155,9 +168,15 @@ export const login = async (
 
     // Re-fetch user data without password
     const sanitizedUser = await User.findById(user._id).select("-password");
+    const userData = sanitizedUser?.toObject();
     return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, {
       token,
-      user: sanitizedUser,
+      user: userData
+        ? {
+            ...userData,
+            coordinatorStatus: getCoordinatorStatus(userData),
+          }
+        : null,
     });
   } catch (error) {
     next(error);

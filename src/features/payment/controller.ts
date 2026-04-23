@@ -201,6 +201,14 @@ export const getPaymentHistory = async (
       // Regular users can only see their own payments
       query.studentId = userId;
     } else if (req.user?.type === "coordinator") {
+      if (!req.user.center) {
+        return response(
+          res,
+          403,
+          "You are not assigned to any center yet. Please contact admin.",
+        );
+      }
+
       // Coordinators can only see payments of students in their center
       if (
         req.query.center &&
@@ -273,6 +281,7 @@ export const getUserPaymentHistory = async (
     const isOwner = requestingUser?._id.toString() === targetUserId;
     const isCoordinator =
       requestingUser?.type === "coordinator" &&
+      Boolean(requestingUser?.center) &&
       requestingUser?.center?.toString() === targetUser.center?.toString();
 
     if (!isAdmin && !isOwner && !isCoordinator) {

@@ -7,7 +7,7 @@ export interface CenterType {
   postalCode?: string;
   country?: string;
   landmark?: string;
-  manager?: mongoose.Types.ObjectId;
+  manager?: mongoose.Types.ObjectId | null;
 }
 
 export interface CenterDocument extends Document, CenterType {}

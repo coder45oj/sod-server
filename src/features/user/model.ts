@@ -20,7 +20,7 @@ export interface UserType extends Document {
   avatar: avatarObject;
   emailVerified: boolean;
   type: string;
-  center: Schema.Types.ObjectId;
+  center: Schema.Types.ObjectId | null;
   address: string;
   state: string;
   // description: string;
@@ -37,6 +37,9 @@ export interface UserType extends Document {
   status: string;
   loginLast: Date;
   deactivated: boolean;
+  coordinatorAssignedAt?: Date | null;
+  coordinatorUnassignedAt?: Date | null;
+  coordinatorUnassignedReason?: string | null;
   unassignedAt?: Date | null;
   admin: boolean;
 }
@@ -131,6 +134,9 @@ const userSchema: Schema = new Schema(
     },
     loginLast: { type: Date },
     deactivated: { type: Boolean, required: true, default: false },
+    coordinatorAssignedAt: { type: Date, default: null },
+    coordinatorUnassignedAt: { type: Date, default: null },
+    coordinatorUnassignedReason: { type: String, default: null },
     unassignedAt: { type: Date, default: null },
   },
 
@@ -151,5 +157,7 @@ userSchema.index(
     partialFilterExpression: { matricNumber: { $exists: true, $ne: null } },
   },
 );
+
+userSchema.index({ type: 1, deactivated: 1, center: 1, emailVerified: 1 });
 
 export const User = model<UserType>("User", userSchema);

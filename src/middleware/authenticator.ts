@@ -16,6 +16,12 @@ export default async (req: Req, res: Response, next: NextFunction) => {
       if (!decoded._id) return response(res, 401, "Invalid token");
       const user = await User.findById(decoded._id);
       if (!user) return response(res, 401, "Invalid token");
+      if (user.deactivated)
+        return response(
+          res,
+          403,
+          "Your account has been deactivated, kindly contact the customer care to reactivate your account",
+        );
       req.user = user;
       next();
     } else {

@@ -70,6 +70,14 @@ export const fetchAllUsers = async (
   } = req.query;
   try {
     // If the user is a coordinator, they should only be able to fetch users from their own center
+    if (req.user?.type === "coordinator" && !req.user?.center) {
+      return response(
+        res,
+        403,
+        "You are not assigned to any center yet. Please contact admin.",
+      );
+    }
+
     if (req.user?.type === "coordinator" && req.user?.center) {
       if (req.query.center && req.query.center !== req.user.center.toString()) {
         return response(res, 403, "You can only view users in your own center");
@@ -125,7 +133,16 @@ export const updateProfile = async (
 
     const updatePayload: Record<string, unknown> = { ...body };
     if (Object.prototype.hasOwnProperty.call(body, "center")) {
-      updatePayload.unassignedAt = body.center ? null : new Date();
+      const changedAt = new Date();
+      if (body.center) {
+        updatePayload.coordinatorAssignedAt = changedAt;
+        updatePayload.coordinatorUnassignedAt = null;
+        updatePayload.coordinatorUnassignedReason = null;
+        updatePayload.unassignedAt = null;
+      } else {
+        updatePayload.coordinatorUnassignedAt = changedAt;
+        updatePayload.unassignedAt = changedAt;
+      }
     }
 
     const updatedUser = await User.findOneAndUpdate(query, updatePayload, {
