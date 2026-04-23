@@ -37,6 +37,7 @@ export interface UserType extends Document {
   status: string;
   loginLast: Date;
   deactivated: boolean;
+  unassignedAt?: Date | null;
   admin: boolean;
 }
 
@@ -130,6 +131,7 @@ const userSchema: Schema = new Schema(
     },
     loginLast: { type: Date },
     deactivated: { type: Boolean, required: true, default: false },
+    unassignedAt: { type: Date, default: null },
   },
 
   { timestamps: true },

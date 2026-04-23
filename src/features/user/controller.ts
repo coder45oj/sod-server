@@ -8,6 +8,19 @@ import { Schema } from "mongoose";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { paginateQuery } from "../../utilities/pagination";
 
+const getCoordinatorStatus = (user: Partial<UserType>) => {
+  if (user.type !== "coordinator") return undefined;
+  if (!user.emailVerified) return "pending";
+  if (user.deactivated) return "deactivated";
+  if (!user.center) return "unassigned";
+  return "assigned";
+};
+
+const withCoordinatorStatus = <T extends Partial<UserType>>(user: T) => ({
+  ...user,
+  coordinatorStatus: getCoordinatorStatus(user),
+});
+
 export const getUserById = async (
   req: Req,
   res: Response,
@@ -16,7 +29,7 @@ export const getUserById = async (
   try {
     const user = await User.findById(req.params._id).populate("center").lean();
     if (!user) return response(res, 404, "User does not exist");
-    return response(res, 200, "User details", user);
+    return response(res, 200, "User details", withCoordinatorStatus(user));
   } catch (error) {
     next(error);
   }
@@ -30,7 +43,12 @@ export const fetchUser = async (
   try {
     const user = await User.findById(req.user?._id).populate("center", "name");
     if (!user) return response(res, 404, "User does not exist");
-    return response(res, 200, "User details", user);
+    return response(
+      res,
+      200,
+      "User details",
+      withCoordinatorStatus(user.toObject()),
+    );
   } catch (error) {
     next(error);
   }
@@ -73,7 +91,13 @@ export const fetchAllUsers = async (
       lean: true,
       populate: "center",
     });
-    return response(res, 200, "users fetched successfully", result);
+    const docsWithStatus = result.docs.map((entry) =>
+      withCoordinatorStatus(entry),
+    );
+    return response(res, 200, "users fetched successfully", {
+      ...result,
+      docs: docsWithStatus,
+    });
   } catch (error) {
     next(error);
   }
@@ -99,13 +123,14 @@ export const updateProfile = async (
 
     const query: { _id: Schema.Types.ObjectId | string } = { _id: targetId };
 
-    const updatedUser = await User.findOneAndUpdate(
-      query,
-      { ...body },
-      {
-        new: true,
-      },
-    ).lean();
+    const updatePayload: Record<string, unknown> = { ...body };
+    if (Object.prototype.hasOwnProperty.call(body, "center")) {
+      updatePayload.unassignedAt = body.center ? null : new Date();
+    }
+
+    const updatedUser = await User.findOneAndUpdate(query, updatePayload, {
+      new: true,
+    }).lean();
     if (!updatedUser) return response(res, 404, "User does not exist");
     return response(res, 200, "Profile updated", updatedUser);
   } catch (error) {
