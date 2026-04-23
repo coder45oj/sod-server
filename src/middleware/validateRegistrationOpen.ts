@@ -13,12 +13,14 @@ export const validateRegistrationOpen = async (
     if (!registration)
       return response(res, 403, "Registration has not been configured");
 
-    const now = new Date();
+    const nowTime = Date.now();
+    const startTime = registration.startDate.getTime();
+    const endTime = registration.endDate.getTime();
 
-    if (now < registration.startDate)
+    if (nowTime < startTime)
       return response(res, 403, "Registration has not opened yet");
 
-    if (now > registration.endDate)
+    if (nowTime > endTime)
       return response(res, 403, "Registration is now closed");
 
     next();
