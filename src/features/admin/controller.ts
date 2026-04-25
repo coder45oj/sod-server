@@ -51,12 +51,20 @@ export const inviteCoordinator = async (
         unassignedAt: null,
       });
     }
-    const token = await createToken(invitedUser, "acceptInvite");
+    const inviteExpiryHours = 24 * 7;
+    const token = await createToken(
+      invitedUser,
+      "acceptInvite",
+      inviteExpiryHours,
+    );
     if (!token.status) return response(res, 400, token.message);
     await mailer(
       email,
       "You are invited to be a coordinator",
-      { data: `${process.env.BASEURL}/accept-invite?token=${token.data}` },
+      {
+        data: `${process.env.BASEURL}/accept-invite?token=${token.data}&email=${encodeURIComponent(email)}`,
+        expiresIn: "7 days",
+      },
       "coordinator_invite",
     );
     response(res, 200, "Invite sent successfully");
@@ -76,7 +84,16 @@ export const acceptInvite = async (
   try {
     const foundToken = await verifyToken(token, email, "acceptInvite");
 
-    if (!foundToken.data) return response(res, 400, foundToken.message);
+    if (!foundToken.data) {
+      if (foundToken.message === "Expired Token") {
+        return response(
+          res,
+          410,
+          "This invite has expired. Please contact admin to resend your invite.",
+        );
+      }
+      return response(res, 400, foundToken.message);
+    }
     const user = await User.findOne({ _id: foundToken.data._id });
     if (!user) return response(res, 400, "Invalid or expired token");
 
