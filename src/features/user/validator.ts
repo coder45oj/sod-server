@@ -61,4 +61,23 @@ export const updateUserValidator = [
   // body("socialLinks.facebook").optional().trim().isString(),
   // body("socialLinks.linkedin").optional().trim().isString(),
   // body("socialLinks.tiktok").optional().trim().isString(),
+  body("intakeFormData").optional().isObject(),
+  body("intakeFormData.personalInfo").optional().isObject(),
+  body("intakeFormData.spiritualExperience").optional().isObject(),
+  body("intakeFormData.educationalExperience").optional().isObject(),
+  body("intakeFormData.employmentStatus").optional().isObject(),
+  body("intakeFormData.declaration").optional().isObject(),
+  body("intakeFormData.spiritualExperience.bornAgain")
+    .optional()
+    .isIn(["yes", "no"]),
+  body("intakeFormData.spiritualExperience.holyGhostBaptized")
+    .optional()
+    .isIn(["yes", "no"]),
+  body("intakeFormData.spiritualExperience.waterImmersionBaptized")
+    .optional()
+    .isIn(["yes", "no"]),
+  body("intakeFormData.employmentStatus.status")
+    .optional()
+    .isIn(["Employed", "Unemployed", "Retired"]),
+  body("intakeFormData.declaration.agreed").optional().isBoolean(),
 ];

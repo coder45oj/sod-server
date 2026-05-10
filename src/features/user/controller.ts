@@ -7,6 +7,7 @@ import { deleteFile, fileUploader } from "../../middleware/file-handler";
 import { Schema } from "mongoose";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { paginateQuery } from "../../utilities/pagination";
+import { resolveIntakeState } from "./intake";
 
 const getCoordinatorStatus = (user: Partial<UserType>) => {
   if (user.type !== "coordinator") return undefined;
@@ -132,6 +133,12 @@ export const updateProfile = async (
     const query: { _id: Schema.Types.ObjectId | string } = { _id: targetId };
 
     const updatePayload: Record<string, unknown> = { ...body };
+    if (body.intakeFormData) {
+      const intakeState = resolveIntakeState(body.intakeFormData);
+      updatePayload.intakeFormProgress = intakeState.progress;
+      updatePayload.intakeFormStatus = intakeState.status;
+      updatePayload.intakeCompletedAt = intakeState.intakeCompletedAt;
+    }
     if (Object.prototype.hasOwnProperty.call(body, "center")) {
       const changedAt = new Date();
       if (body.center) {

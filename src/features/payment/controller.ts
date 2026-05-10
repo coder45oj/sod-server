@@ -11,6 +11,7 @@ import mailer from "../../service/mailer";
 import moment from "moment";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
+import { hasCompletedIntake } from "../user/intake";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 export interface Config {
@@ -33,6 +34,19 @@ export const userRegistrationPayment = async (
     const user = await User.findById(userId);
     if (!user) {
       return response(res, 404, "User not found");
+    }
+
+    if (
+      !hasCompletedIntake({
+        intakeFormStatus: user.intakeFormStatus,
+        intakeFormProgress: user.intakeFormProgress,
+      })
+    ) {
+      return response(
+        res,
+        400,
+        "Please complete your onboarding form before making payment",
+      );
     }
 
     // Check if user has already completed payment

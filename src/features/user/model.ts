@@ -1,9 +1,10 @@
 import mongoose, { Schema, model, Document } from "mongoose";
 import bcrypt from "bcryptjs";
+import { IntakeFormStatus, UserIntakeFormData } from "./intake";
 
 interface avatarObject {
   publicId: string;
-  url: String;
+  url: string;
 }
 
 export interface UserType extends Document {
@@ -23,15 +24,7 @@ export interface UserType extends Document {
   center: Schema.Types.ObjectId | null;
   address: string;
   state: string;
-  // description: string;
-  // socialLinks?: {
-  //   twitter?: string;
-  //   instagram?: string;
-  //   facebook?: string;
-  //   linkedin?: string;
-  //   tiktok?: string;
-  // };
-  age: string;
+  age: number;
   birthday: Date;
   gender: string;
   status: string;
@@ -41,7 +34,10 @@ export interface UserType extends Document {
   coordinatorUnassignedAt?: Date | null;
   coordinatorUnassignedReason?: string | null;
   unassignedAt?: Date | null;
-  admin: boolean;
+  intakeFormStatus?: IntakeFormStatus;
+  intakeFormProgress?: number;
+  intakeCompletedAt?: Date | null;
+  intakeFormData?: UserIntakeFormData;
 }
 
 const userSchema: Schema = new Schema(
@@ -98,16 +94,6 @@ const userSchema: Schema = new Schema(
     state: {
       type: String,
     },
-    // description: {
-    //   type: String,
-    // },
-    // socialLinks: {
-    //   twitter: { type: String },
-    //   instagram: { type: String },
-    //   facebook: { type: String },
-    //   linkedin: { type: String },
-    //   tiktok: { type: String },
-    // },
     age: {
       type: Number,
       min: 0,
@@ -138,6 +124,67 @@ const userSchema: Schema = new Schema(
     coordinatorUnassignedAt: { type: Date, default: null },
     coordinatorUnassignedReason: { type: String, default: null },
     unassignedAt: { type: Date, default: null },
+    intakeFormStatus: {
+      type: String,
+      enum: ["draft", "in_progress", "completed", "submitted"],
+      default: "draft",
+    },
+    intakeFormProgress: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+    intakeCompletedAt: {
+      type: Date,
+      default: null,
+    },
+    intakeFormData: {
+      personalInfo: {
+        mailingCity: { type: String },
+        mailingState: { type: String },
+        mailingZipCode: { type: String },
+        residentialAddress: { type: String },
+        dateOfBirth: { type: String },
+        gender: { type: String },
+        maritalStatus: { type: String },
+        nationality: { type: String },
+        ethnicOrigin: { type: String },
+        homePhone: { type: String },
+        officePhone: { type: String },
+        email: { type: String },
+        height: { type: String },
+      },
+      spiritualExperience: {
+        bornAgain: { type: String },
+        bornAgainWhen: { type: String },
+        bornAgainWhere: { type: String },
+        holyGhostBaptized: { type: String },
+        holyGhostWhen: { type: String },
+        holyGhostWhere: { type: String },
+        waterImmersionBaptized: { type: String },
+        waterImmersionWhen: { type: String },
+        waterImmersionWhere: { type: String },
+        churchName: { type: String },
+        churchLocation: { type: String },
+        pastorName: { type: String },
+      },
+      educationalExperience: {
+        schoolsAttended: { type: String },
+        dates: { type: String },
+        qualificationsObtained: { type: String },
+      },
+      employmentStatus: {
+        status: { type: String },
+        familyAnnualIncome: { type: String },
+      },
+      declaration: {
+        agreed: { type: Boolean, default: false },
+        name: { type: String },
+        address: { type: String },
+        signatureDate: { type: String },
+      },
+    },
   },
 
   { timestamps: true },

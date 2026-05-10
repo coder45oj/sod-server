@@ -21,5 +21,9 @@ export default (
     message = error.message || "Internal Server Error";
   }
 
-  return response(res, error.code || 400, message);
+  const statusCode =
+    typeof error.code === "number" && error.code >= 100 && error.code < 600
+      ? error.code
+      : 400;
+  return response(res, statusCode, message);
 };
