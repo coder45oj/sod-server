@@ -59,7 +59,7 @@
         </p>
       </div>
       <div class="email-body">
-        <p>Hello,</p>
+        <p>Hello {{#if data.firstName}}{{data.firstName}} {{data.lastName}}{{else}}Coordinator{{/if}},</p>
         <p>You’ve been invited to join as a Center Coordinator.
         </p>
         <p>Click the link below to accept the invite and set your password:</p>

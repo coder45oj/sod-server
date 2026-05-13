@@ -3,6 +3,7 @@ import authenticator from "../../middleware/authenticator";
 import validateAdmin from "../../middleware/validateAdmin";
 import {
   inviteCoordinator,
+  deleteInvite,
   updateCoordinatorAssignment,
   updateCoordinatorDeactivation,
 } from "./controller";
@@ -11,6 +12,10 @@ const router = express.Router();
 router
   .route("/invite-coordinator")
   .post(authenticator, validateAdmin, inviteCoordinator);
+
+router
+  .route("/invite-coordinator/:id")
+  .delete(authenticator, validateAdmin, deleteInvite);
 router
   .route("/coordinators/:id/assignment")
   .patch(authenticator, validateAdmin, updateCoordinatorAssignment);

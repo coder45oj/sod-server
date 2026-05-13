@@ -13,7 +13,7 @@ export const inviteCoordinator = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { email, centerId } = req.body;
+  const { email, centerId, firstName, lastName } = req.body;
 
   if (!email || !centerId) {
     return response(res, 400, "Email and CenterId are required");
@@ -36,11 +36,15 @@ export const inviteCoordinator = async (
       existing.coordinatorUnassignedAt = null;
       existing.coordinatorUnassignedReason = null;
       existing.unassignedAt = null;
+      existing.firstName = firstName || existing.firstName;
+      existing.lastName = lastName || existing.lastName;
       await existing.save();
       invitedUser = existing;
     } else {
       invitedUser = await User.create({
         email,
+        firstName,
+        lastName,
         center: centerId,
         type: "coordinator",
         status: "inactive",
@@ -62,12 +66,44 @@ export const inviteCoordinator = async (
       email,
       "You are invited to be a coordinator",
       {
-        data: `${process.env.BASEURL}/accept-invite?token=${token.data}&email=${encodeURIComponent(email)}`,
+        data: `${process.env.BASEURL}/accept-invite?token=${token.data}&email=${encodeURIComponent(email)}&firstName=${encodeURIComponent(firstName || "")}&lastName=${encodeURIComponent(lastName || "")}`,
         expiresIn: "7 days",
+        firstName,
+        lastName,
       },
       "coordinator_invite",
     );
     response(res, 200, "Invite sent successfully");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteInvite = async (req: Req, res: Response, next: NextFunction) => {
+  const { id } = req.params;
+
+  try {
+    const user = await User.findById(id);
+
+    if (!user) {
+      return response(res, 404, "Invite not found");
+    }
+
+    if (user.emailVerified) {
+      return response(res, 400, "Cannot delete a verified user");
+    }
+
+    if (user.type !== "coordinator") {
+      return response(res, 400, "Only coordinator invites can be deleted");
+    }
+
+    // Delete associated tokens
+    await Token.deleteMany({ owner: user._id, type: "acceptInvite" });
+
+    // Delete the user record
+    await User.findByIdAndDelete(id);
+
+    response(res, 200, "Invite deleted successfully");
   } catch (err) {
     next(err);
   }
