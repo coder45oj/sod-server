@@ -7,7 +7,9 @@ import { deleteFile, fileUploader } from "../../middleware/file-handler";
 import { Schema } from "mongoose";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { paginateQuery } from "../../utilities/pagination";
-import { resolveIntakeState } from "./intake";
+import { resolveIntakeState, hasCompletedIntake } from "./intake";
+import mailer from "../../service/mailer";
+import { signJWT } from "../../utilities/JWT";
 
 const getCoordinatorStatus = (user: Partial<UserType>) => {
   if (user.type !== "coordinator") return undefined;
@@ -133,6 +135,9 @@ export const updateProfile = async (
     const query: { _id: Schema.Types.ObjectId | string } = { _id: targetId };
 
     const updatePayload: Record<string, unknown> = { ...body };
+    const userBeforeUpdate = await User.findById(targetId).lean();
+    const previouslyCompleted = userBeforeUpdate ? hasCompletedIntake(userBeforeUpdate) : false;
+
     if (body.intakeFormData) {
       const intakeState = resolveIntakeState(body.intakeFormData);
       updatePayload.intakeFormProgress = intakeState.progress;
@@ -156,6 +161,21 @@ export const updateProfile = async (
       new: true,
     }).lean();
     if (!updatedUser) return response(res, 404, "User does not exist");
+
+    // If onboarding was just completed, send welcome email
+    if (!previouslyCompleted && hasCompletedIntake(updatedUser)) {
+      const token = signJWT({ _id: updatedUser._id });
+      await mailer(
+        updatedUser.email,
+        "Welcome to School of Disciples – Complete Your Registration",
+        {
+          paymentLink: process.env.BASEURL + "/payment/" + token,
+          user: updatedUser.lastName + " " + updatedUser.firstName,
+        },
+        "link_to_payment",
+      );
+    }
+
     return response(res, 200, "Profile updated", updatedUser);
   } catch (error) {
     next(error);

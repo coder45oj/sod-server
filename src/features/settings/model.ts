@@ -1,0 +1,18 @@
+import { Schema, model, Document } from "mongoose";
+
+export interface ISettings extends Document {
+  registrationFee: number;
+}
+
+const settingsSchema = new Schema<ISettings>(
+  {
+    registrationFee: {
+      type: Number,
+      required: true,
+      default: 1000,
+    },
+  },
+  { timestamps: true },
+);
+
+export const Settings = model<ISettings>("Settings", settingsSchema);

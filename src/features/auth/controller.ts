@@ -34,17 +34,6 @@ export const signup = async (req: Req, res: Response, next: NextFunction) => {
       center: req.body.centerId,
     });
     if (!creationResult.status) throw creationResult.data;
-    const token = signJWT({ _id: creationResult.data._id });
-    await mailer(
-      creationResult.data.email,
-      "Welcome to School of Disciples – Complete Your Registration",
-      {
-        paymentLink: process.env.BASEURL + "/payment/" + token,
-        user:
-          creationResult.data.lastName + " " + creationResult.data.firstName,
-      },
-      "link_to_payment",
-    );
     return response(res, 201, "Your account was successfully created.");
   } catch (error) {
     next(error);

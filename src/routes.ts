@@ -6,6 +6,7 @@ import paymentRouter from "./features/payment/route";
 import centerRouter from "./features/center/route";
 import adminRouter from "./features/admin/route";
 import registrationRouter from "./features/registration/route";
+import settingsRouter from "./features/settings/route";
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.use("/payment", paymentRouter);
 router.use("/center", centerRouter);
 router.use("/admin", adminRouter);
 router.use("/registration", registrationRouter);
+router.use("/settings", settingsRouter);
 
 export default router;

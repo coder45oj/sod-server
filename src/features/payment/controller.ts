@@ -12,6 +12,7 @@ import moment from "moment";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { hasCompletedIntake } from "../user/intake";
+import { Settings } from "../settings/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 export interface Config {
@@ -68,9 +69,15 @@ export const userRegistrationPayment = async (
       return response(res, 400, "Payment already completed");
     }
 
+    // Fetch registration fee from settings
+    let settings = await Settings.findOne();
+    if (!settings) {
+      settings = await Settings.create({ registrationFee: 1000 });
+    }
+
     const config = {
       user: userId,
-      amount: 1000,
+      amount: settings.registrationFee,
       currency: "usd",
       successUrl: process.env.BASEURL + "?success=true",
       cancelUrl: process.env.BASEURL + "?success=false",
