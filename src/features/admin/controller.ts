@@ -283,9 +283,7 @@ export const updateCoordinatorDeactivation = async (
 
     const user = await User.findById(id);
     if (!user) return response(res, 404, "User not found");
-    if (user.type !== "coordinator") {
-      return response(res, 400, "Only coordinators can be deactivated");
-    }
+
 
     user.deactivated = deactivated;
     user.status = deactivated ? "inactive" : "active";

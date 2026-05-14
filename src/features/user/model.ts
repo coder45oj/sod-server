@@ -154,6 +154,7 @@ const userSchema: Schema = new Schema(
         officePhone: { type: String },
         email: { type: String },
         height: { type: String },
+        heightUnit: { type: String },
       },
       spiritualExperience: {
         bornAgain: { type: String },
