@@ -2,6 +2,7 @@ import { Router } from "express";
 import authenticator from "../../middleware/authenticator";
 import adminOnly from "../../middleware/adminOnly";
 import coordinatorOnly from "../../middleware/coordinatorOnly";
+import { parser } from "../../middleware/file-handler";
 import {
   createStripeRemittance,
   createZelleRemittance,
@@ -9,6 +10,7 @@ import {
   getRemittances,
   confirmRemittance,
   rejectRemittance,
+  uploadRemittanceReceipt,
 } from "./controller";
 
 const router = Router();
@@ -24,5 +26,13 @@ router.get("/", authenticator, getRemittances);
 // Admin-only endpoints
 router.patch("/:id/confirm", authenticator, adminOnly, confirmRemittance);
 router.patch("/:id/reject", authenticator, adminOnly, rejectRemittance);
+
+// Coordinator or admin can upload a payment receipt
+router.patch(
+  "/:id/receipt",
+  authenticator,
+  parser.single("receipt"),
+  uploadRemittanceReceipt,
+);
 
 export default router;

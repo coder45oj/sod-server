@@ -7,6 +7,9 @@ import { Settings } from "../settings/model";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import Registration from "../registration/model";
+import { parser, fileUploader } from "../../middleware/file-handler";
+import Center from "../center/model";
+import mailer from "../../service/mailer";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -138,14 +141,36 @@ export const createZelleRemittance = async (
       academicYear,
     });
 
-    // Notify admin
+    // Notify admin of new Zelle remittance (fire-and-forget)
     try {
-      const adminEmail = process.env.ADMIN_EMAIL || "admin@example.com";
-      // If there's an actual admin user list, we could find them and send.
-      // For now, assume admin email handles notification.
-      // await mailer(adminEmail, "New Zelle Remittance Pending", { amount: amount / 100 }, "zelle_pending");
-    } catch (e) {
-      console.warn("Failed to notify admin of Zelle payment", e);
+      const centerDoc = await Center.findById(centerId).lean();
+      const coordinatorName =
+        `${(req.user as any)?.firstName || ""} ${(req.user as any)?.lastName || ""}`.trim() ||
+        "Coordinator";
+      mailer(
+        process.env.ADMIN_EMAIL || "",
+        `New Zelle Remittance – ${(centerDoc as any)?.name || "Unknown Center"}`,
+        {
+          coordinatorName,
+          centerName: (centerDoc as any)?.name || "Unknown Center",
+          amount: (amount / 100).toFixed(2),
+          description: description || "School fees remittance",
+          date: new Date().toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }),
+          dashboardUrl: (process.env.BASEURL || "") + "/dashboard/payments",
+        },
+        "zelle_remittance_notify",
+      ).catch((err: any) =>
+        console.warn("Admin Zelle notification email failed:", err),
+      );
+    } catch (emailSetupErr) {
+      console.warn(
+        "Failed to prepare admin notification email:",
+        emailSetupErr,
+      );
     }
 
     response(
@@ -277,6 +302,77 @@ export const confirmRemittance = async (
     await remittance.save();
 
     response(res, 200, "Remittance confirmed successfully", remittance);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PATCH /remittance/:id/receipt
+ * Upload a payment receipt image/PDF for a remittance (coordinator or admin).
+ */
+export const uploadRemittanceReceipt = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const remittance = await Remittance.findById(id);
+
+    if (!remittance) {
+      return response(res, 404, "Remittance not found");
+    }
+
+    const isAdmin = req.user?.type === "admin" || req.user?.type === "super";
+    if (
+      !isAdmin &&
+      remittance.coordinatorId.toString() !== req.user?._id?.toString()
+    ) {
+      return response(
+        res,
+        403,
+        "You do not have permission to update this remittance",
+      );
+    }
+
+    if (!req.file) {
+      return response(res, 400, "No file uploaded");
+    }
+
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "application/pdf",
+    ];
+    if (!allowed.includes(req.file.mimetype)) {
+      return response(
+        res,
+        400,
+        "Only images (JPEG, PNG, WebP, GIF) and PDFs are allowed",
+      );
+    }
+
+    const { status, data, message } = await fileUploader(
+      req.file.buffer,
+      req.file.originalname,
+    );
+
+    if (!status) {
+      return response(
+        res,
+        400,
+        message || "Failed to upload receipt to storage",
+      );
+    }
+
+    remittance.receiptImageUrl =
+      (data as any)?.secure_url || (data as any)?.url;
+    await remittance.save();
+
+    response(res, 200, "Receipt uploaded successfully", remittance);
   } catch (error) {
     next(error);
   }

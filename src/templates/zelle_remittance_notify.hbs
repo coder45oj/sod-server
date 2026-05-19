@@ -1,0 +1,70 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Zelle Remittance</title>
+    <style>
+      body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background: #f4f6fb; }
+      .wrapper { max-width: 620px; margin: 32px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+      .header { background: linear-gradient(135deg, #001F54 0%, #001EC5 100%); padding: 32px; text-align: center; }
+      .header h1 { margin: 0; color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+      .header p { margin: 6px 0 0; color: rgba(255,255,255,0.75); font-size: 13px; }
+      .body { padding: 32px; }
+      .body p { color: #374151; font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
+      .detail-card { background: #F8FAFF; border: 1px solid #D4CAFE; border-radius: 8px; padding: 20px; margin: 20px 0; }
+      .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #E8ECFC; }
+      .detail-row:last-child { border-bottom: none; }
+      .detail-label { color: #6B7280; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+      .detail-value { color: #001F54; font-size: 14px; font-weight: 600; text-align: right; }
+      .amount-highlight { color: #001EC5; font-size: 20px; font-weight: 700; }
+      .cta { text-align: center; margin: 28px 0 8px; }
+      .cta a { display: inline-block; background: linear-gradient(135deg, #001F54 0%, #001EC5 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+      .notice { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 14px 18px; margin: 20px 0 0; }
+      .notice p { color: #92400E; font-size: 13px; margin: 0; }
+      .footer { background: #F8FAFC; padding: 20px 32px; text-align: center; border-top: 1px solid #E5E7EB; }
+      .footer p { color: #9CA3AF; font-size: 12px; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="header">
+        <h1>School of Disciples</h1>
+        <p>New Zelle Remittance Submitted</p>
+      </div>
+      <div class="body">
+        <p>A coordinator has submitted a Zelle remittance payment and it is pending your confirmation.</p>
+        <div class="detail-card">
+          <div class="detail-row">
+            <span class="detail-label">Coordinator</span>
+            <span class="detail-value">{{data.coordinatorName}}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Center</span>
+            <span class="detail-value">{{data.centerName}}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Amount</span>
+            <span class="detail-value amount-highlight">${{data.amount}}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Description</span>
+            <span class="detail-value">{{data.description}}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Date</span>
+            <span class="detail-value">{{data.date}}</span>
+          </div>
+        </div>
+        <div class="cta">
+          <a href="{{data.dashboardUrl}}">Review &amp; Confirm in Dashboard</a>
+        </div>
+        <div class="notice">
+          <p>⚠️ This remittance will remain <strong>Pending Confirmation</strong> until you review and confirm it in the admin dashboard. The coordinator has been asked to send the funds via Zelle before submitting this request.</p>
+        </div>
+      </div>
+      <div class="footer">
+        <p>School of Disciples Admin Notification &bull; Do not reply to this email</p>
+      </div>
+    </div>
+  </body>
+</html>

@@ -12,6 +12,7 @@ export interface RemittanceType extends Document {
   confirmedAt?: Date;
   rejectedReason?: string;
   receiptUrl?: string;
+  receiptImageUrl?: string;
   academicYear?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -61,6 +62,9 @@ const RemittanceSchema = new Schema<RemittanceType>(
       type: String,
     },
     receiptUrl: {
+      type: String,
+    },
+    receiptImageUrl: {
       type: String,
     },
     academicYear: { type: String, index: true },
