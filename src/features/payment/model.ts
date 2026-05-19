@@ -8,6 +8,7 @@ export interface PaymentType extends Document {
   currency: string;
   description: string;
   paymentType: "registration" | "manuals" | "custom";
+  academicYear?: string;
   status: string;
   paidAt: Date;
   receiptUrl?: string;
@@ -55,6 +56,7 @@ const PaymentSchema = new Schema(
       enum: ["registration", "manuals", "custom"],
       default: "registration",
     },
+    academicYear: { type: String, index: true },
   },
   { timestamps: true },
 );

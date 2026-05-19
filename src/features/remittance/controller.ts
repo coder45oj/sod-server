@@ -6,8 +6,27 @@ import Remittance, { RemittanceType } from "./model";
 import { Settings } from "../settings/model";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
+import Registration from "../registration/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
+
+const resolveAcademicYear = async (): Promise<string | undefined> => {
+  try {
+    const now = new Date();
+    let win = await Registration.findOne({
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    if (!win) {
+      win = await Registration.findOne({}).sort({ createdAt: -1 }).lean();
+    }
+    return (win as any)?.label;
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * POST /remittance/stripe
@@ -108,6 +127,7 @@ export const createZelleRemittance = async (
     }
 
     // Create a remittance record
+    const academicYear = await resolveAcademicYear();
     const remittance = await Remittance.create({
       coordinatorId,
       centerId,
@@ -115,21 +135,27 @@ export const createZelleRemittance = async (
       method: "zelle",
       status: "pending_confirmation",
       description: description || "School fees remittance",
+      academicYear,
     });
 
     // Notify admin
     try {
-      const adminEmail = process.env.ADMIN_EMAIL || "admin@example.com"; 
-      // If there's an actual admin user list, we could find them and send. 
+      const adminEmail = process.env.ADMIN_EMAIL || "admin@example.com";
+      // If there's an actual admin user list, we could find them and send.
       // For now, assume admin email handles notification.
       // await mailer(adminEmail, "New Zelle Remittance Pending", { amount: amount / 100 }, "zelle_pending");
     } catch (e) {
       console.warn("Failed to notify admin of Zelle payment", e);
     }
 
-    response(res, 201, "Zelle remittance submitted. Awaiting admin confirmation.", {
-      remittance,
-    });
+    response(
+      res,
+      201,
+      "Zelle remittance submitted. Awaiting admin confirmation.",
+      {
+        remittance,
+      },
+    );
   } catch (error) {
     next(error);
   }
@@ -187,6 +213,20 @@ export const getRemittances = async (
     // Allow filtering by status for admins
     if (req.query.status) {
       query.status = req.query.status;
+    }
+
+    // Academic year filter – exact match
+    if (req.query.academicYear && typeof req.query.academicYear === "string") {
+      (query as any).academicYear = req.query.academicYear;
+    }
+
+    // Center filter – admins only, filter remittances by centerId
+    if (
+      (req.user?.type === "admin" || req.user?.type === "super") &&
+      req.query.center &&
+      typeof req.query.center === "string"
+    ) {
+      (query as any).centerId = req.query.center;
     }
 
     const result = await paginateQuery(Remittance, query, {

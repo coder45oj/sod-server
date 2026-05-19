@@ -13,8 +13,27 @@ import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { hasCompletedIntake } from "../user/intake";
 import { Settings } from "../settings/model";
+import Registration from "../registration/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
+
+const resolveAcademicYear = async (): Promise<string | undefined> => {
+  try {
+    const now = new Date();
+    let win = await Registration.findOne({
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    if (!win) {
+      win = await Registration.findOne({}).sort({ createdAt: -1 }).lean();
+    }
+    return (win as any)?.label;
+  } catch {
+    return undefined;
+  }
+};
 export interface Config {
   currency: string;
   amount: number;
@@ -113,13 +132,13 @@ export const stripeWebhookHandler = async (
         // --- Remittance Flow ---
         const { coordinatorId, centerId } = session.metadata;
         const stripeSessionId = session.id;
-        
+
         // Use mongoose models by doing an inline require or assume they are imported
         // Wait, Remittance model needs to be imported!
         // Let me just import it at the top of the file
         // I will do that in a separate chunk
         const Remittance = require("../remittance/model").default;
-        
+
         const existingRemittance = await Remittance.findOne({
           stripeSessionId,
         });
@@ -150,10 +169,14 @@ export const stripeWebhookHandler = async (
               receiptUrl = latestCharge.receipt_url || undefined;
             }
           } catch (stripeErr) {
-            console.warn("Failed to fetch Stripe receipt URL for remittance", stripeErr);
+            console.warn(
+              "Failed to fetch Stripe receipt URL for remittance",
+              stripeErr,
+            );
           }
         }
 
+        const academicYear = await resolveAcademicYear();
         const newRemittance = await Remittance.create({
           coordinatorId,
           centerId,
@@ -164,11 +187,13 @@ export const stripeWebhookHandler = async (
           description: "School Fees Remittance via Stripe",
           confirmedAt: new Date(),
           receiptUrl,
+          academicYear,
         });
-        
-        console.log(`Remittance ${newRemittance._id} created and confirmed via Stripe`);
-        return res.status(200).json({ received: true });
 
+        console.log(
+          `Remittance ${newRemittance._id} created and confirmed via Stripe`,
+        );
+        return res.status(200).json({ received: true });
       } else {
         // --- Student Registration Flow ---
         const userId = session.metadata?.user;
@@ -177,82 +202,84 @@ export const stripeWebhookHandler = async (
             .status(400)
             .json({ message: "User ID missing in session metadata" });
         const student = await User.findById(userId);
-      if (!student)
-        return res.status(404).json({ message: "Student not found" });
-      // create payment receipt
+        if (!student)
+          return res.status(404).json({ message: "Student not found" });
+        // create payment receipt
 
-      const existingPayment = await Payment.findOne({
-        stripeSessionId: session.id,
-      });
-      if (existingPayment) return res.status(200).json({ received: true });
+        const existingPayment = await Payment.findOne({
+          stripeSessionId: session.id,
+        });
+        if (existingPayment) return res.status(200).json({ received: true });
 
-      let receiptUrl: string | undefined;
-      const paymentIntentId =
-        typeof session.payment_intent === "string"
-          ? session.payment_intent
-          : session.payment_intent?.id;
+        let receiptUrl: string | undefined;
+        const paymentIntentId =
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id;
 
-      if (paymentIntentId) {
-        try {
-          const paymentIntent = await stripe.paymentIntents.retrieve(
-            paymentIntentId,
+        if (paymentIntentId) {
+          try {
+            const paymentIntent = await stripe.paymentIntents.retrieve(
+              paymentIntentId,
+              {
+                expand: ["latest_charge"],
+              },
+            );
+
+            const latestCharge = paymentIntent.latest_charge;
+            if (latestCharge && typeof latestCharge !== "string") {
+              receiptUrl = latestCharge.receipt_url || undefined;
+            }
+          } catch (stripeErr) {
+            console.warn("Failed to fetch Stripe receipt URL", stripeErr);
+          }
+        }
+
+        const academicYear = await resolveAcademicYear();
+        const payment = await Payment.create({
+          studentId: student?._id,
+          stripeSessionId: session.id,
+          amount: session.amount_subtotal,
+          status: "paid",
+          receiptUrl,
+          description: "Registration Fee",
+          paymentType: "registration",
+          paidAt: new Date(),
+          academicYear,
+        });
+        if (student && !student.matricNumber) {
+          const matricNumber = await generateMatricNumber(
+            student.admissionYear || new Date().getFullYear(),
+            student.departmentCode,
+          );
+          student.matricNumber = matricNumber;
+          student.paymentStatus = "paid";
+          await student.save();
+
+          // Send email with receipt and matric number (use Nodemailer or a service like SendGrid)
+          await mailer(
+            student.email,
+            "Welcome Aboard – Your Matric Number Is Here",
+            { matricNumber, user: student.firstName + " " + student.lastName },
+            "completed_registration",
+          );
+          // await sendReceipt(student.email, matricNumber, session.amount_total);
+          await mailer(
+            student.email,
+            "Your Payment Was Successful",
             {
-              expand: ["latest_charge"],
+              name: student.firstName + " " + student.lastName,
+              amount: (payment.amount / 100).toFixed(2),
+              ref: payment._id,
+              date: moment(payment.createdAt).format("DD MMM, YYYY"),
             },
+            "receipt",
           );
 
-          const latestCharge = paymentIntent.latest_charge;
-          if (latestCharge && typeof latestCharge !== "string") {
-            receiptUrl = latestCharge.receipt_url || undefined;
-          }
-        } catch (stripeErr) {
-          console.warn("Failed to fetch Stripe receipt URL", stripeErr);
+          console.log(
+            `Matric number ${matricNumber} assigned to ${student.firstName}`,
+          );
         }
-      }
-
-      const payment = await Payment.create({
-        studentId: student?._id,
-        stripeSessionId: session.id,
-        amount: session.amount_subtotal,
-        status: "paid",
-        receiptUrl,
-        description: "Registration Fee",
-        paymentType: "registration",
-        paidAt: new Date(),
-      });
-      if (student && !student.matricNumber) {
-        const matricNumber = await generateMatricNumber(
-          student.admissionYear || new Date().getFullYear(),
-          student.departmentCode,
-        );
-        student.matricNumber = matricNumber;
-        student.paymentStatus = "paid";
-        await student.save();
-
-        // Send email with receipt and matric number (use Nodemailer or a service like SendGrid)
-        await mailer(
-          student.email,
-          "Welcome Aboard – Your Matric Number Is Here",
-          { matricNumber, user: student.firstName + " " + student.lastName },
-          "completed_registration",
-        );
-        // await sendReceipt(student.email, matricNumber, session.amount_total);
-        await mailer(
-          student.email,
-          "Your Payment Was Successful",
-          {
-            name: student.firstName + " " + student.lastName,
-            amount: (payment.amount / 100).toFixed(2),
-            ref: payment._id,
-            date: moment(payment.createdAt).format("DD MMM, YYYY"),
-          },
-          "receipt",
-        );
-
-        console.log(
-          `Matric number ${matricNumber} assigned to ${student.firstName}`,
-        );
-      }
       } // Close the metadataType else block
     } else {
       res.status(200).json({ received: true });
@@ -328,6 +355,11 @@ export const getPaymentHistory = async (
         const userIds = usersInCenter.map((u) => u._id);
         query.studentId = { $in: userIds };
       }
+    }
+
+    // Academic year filter – exact match
+    if (req.query.academicYear && typeof req.query.academicYear === "string") {
+      (query as any).academicYear = req.query.academicYear;
     }
 
     const result = await paginateQuery(Payment, query, {
