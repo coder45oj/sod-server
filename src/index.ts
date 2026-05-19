@@ -6,7 +6,7 @@ import cors from "cors";
 import routes from "./routes";
 import connectDB from "./config/connectDB";
 import errorHandler from "./middleware/error-handler";
-import { finalizeStudentRegistration } from "./features/payment/controller";
+import { stripeWebhookHandler } from "./features/payment/controller";
 
 const app: Application = express();
 const PORT = process.env.PORT || 1800;
@@ -16,7 +16,7 @@ app.use(cors());
 app.post(
   "/api/v1/webhook",
   express.raw({ type: "application/json" }),
-  finalizeStudentRegistration
+  stripeWebhookHandler
 );
 app.use(json());
 connectDB().catch((err) => console.log(err));

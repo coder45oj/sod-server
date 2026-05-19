@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import authenticator from "../../middleware/authenticator";
-import { finalizeStudentRegistration, getPaymentHistory, getUserPaymentHistory, userRegistrationPayment } from "./controller";
+import { getPaymentHistory, getUserPaymentHistory, userRegistrationPayment } from "./controller";
 
 const router = Router()
 

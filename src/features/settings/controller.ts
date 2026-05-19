@@ -16,20 +16,31 @@ export const getSettings = async (req: Req, res: Response, next: NextFunction) =
 };
 
 export const updateSettings = async (req: Req, res: Response, next: NextFunction) => {
-  const { registrationFee } = req.body;
+  const { registrationFee, zelleEmail, zelleName } = req.body;
 
-  if (registrationFee === undefined || typeof registrationFee !== "number") {
+  // At least one field must be provided
+  const hasRegistrationFee = registrationFee !== undefined;
+  const hasZelleUpdate = zelleEmail !== undefined || zelleName !== undefined;
+
+  if (!hasRegistrationFee && !hasZelleUpdate) {
+    return response(res, 400, "At least one setting field is required");
+  }
+
+  if (hasRegistrationFee && typeof registrationFee !== "number") {
     return response(res, 400, "Valid registrationFee is required");
   }
 
   try {
     let settings = await Settings.findOne();
-    if (settings) {
-      settings.registrationFee = registrationFee;
-      await settings.save();
-    } else {
-      settings = await Settings.create({ registrationFee });
+    if (!settings) {
+      settings = await Settings.create({ registrationFee: registrationFee ?? 1000 });
     }
+
+    if (hasRegistrationFee) settings.registrationFee = registrationFee;
+    if (zelleEmail !== undefined) settings.zelleEmail = zelleEmail;
+    if (zelleName !== undefined) settings.zelleName = zelleName;
+
+    await settings.save();
     response(res, 200, "Settings updated successfully", settings);
   } catch (error) {
     next(error);

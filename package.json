@@ -11,7 +11,8 @@
     "build": "tsc && npm run copy-templates",
     "start": "node dist/index.js",
     "copy-templates": "copyfiles -u 2 src/templates/**/* dist/templates",
-    "postinstall": "npm run build"
+    "postinstall": "npm run build",
+    "seed": "ts-node -r dotenv/config ./src/seed.ts"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.5",

@@ -90,7 +90,7 @@ export const userRegistrationPayment = async (
   }
 };
 
-export const finalizeStudentRegistration = async (
+export const stripeWebhookHandler = async (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -104,15 +104,79 @@ export const finalizeStudentRegistration = async (
       process.env.STRIPE_WEBHOOK_SECRET || "", // Secret from Stripe dashboard
     );
     if (event.type === "checkout.session.completed") {
-      const session = event.data.object;
+      const session = event.data.object as any;
 
       // Extract metadata
-      const userId = session.metadata?.user;
-      if (!userId)
-        return res
-          .status(400)
-          .json({ message: "User ID missing in session metadata" });
-      const student = await User.findById(userId);
+      const metadataType = session.metadata?.type;
+
+      if (metadataType === "remittance") {
+        // --- Remittance Flow ---
+        const { coordinatorId, centerId } = session.metadata;
+        const stripeSessionId = session.id;
+        
+        // Use mongoose models by doing an inline require or assume they are imported
+        // Wait, Remittance model needs to be imported!
+        // Let me just import it at the top of the file
+        // I will do that in a separate chunk
+        const Remittance = require("../remittance/model").default;
+        
+        const existingRemittance = await Remittance.findOne({
+          stripeSessionId,
+        });
+
+        if (existingRemittance) {
+          if (existingRemittance.status !== "paid") {
+            existingRemittance.status = "paid";
+            existingRemittance.confirmedAt = new Date();
+            await existingRemittance.save();
+          }
+          return res.status(200).json({ received: true });
+        }
+
+        let receiptUrl: string | undefined;
+        const paymentIntentId =
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id;
+
+        if (paymentIntentId) {
+          try {
+            const paymentIntent = await stripe.paymentIntents.retrieve(
+              paymentIntentId,
+              { expand: ["latest_charge"] },
+            );
+            const latestCharge = paymentIntent.latest_charge;
+            if (latestCharge && typeof latestCharge !== "string") {
+              receiptUrl = latestCharge.receipt_url || undefined;
+            }
+          } catch (stripeErr) {
+            console.warn("Failed to fetch Stripe receipt URL for remittance", stripeErr);
+          }
+        }
+
+        const newRemittance = await Remittance.create({
+          coordinatorId,
+          centerId,
+          amount: session.amount_subtotal,
+          method: "stripe",
+          status: "paid",
+          stripeSessionId,
+          description: "School Fees Remittance via Stripe",
+          confirmedAt: new Date(),
+          receiptUrl,
+        });
+        
+        console.log(`Remittance ${newRemittance._id} created and confirmed via Stripe`);
+        return res.status(200).json({ received: true });
+
+      } else {
+        // --- Student Registration Flow ---
+        const userId = session.metadata?.user;
+        if (!userId)
+          return res
+            .status(400)
+            .json({ message: "User ID missing in session metadata" });
+        const student = await User.findById(userId);
       if (!student)
         return res.status(404).json({ message: "Student not found" });
       // create payment receipt
@@ -189,6 +253,9 @@ export const finalizeStudentRegistration = async (
           `Matric number ${matricNumber} assigned to ${student.firstName}`,
         );
       }
+      } // Close the metadataType else block
+    } else {
+      res.status(200).json({ received: true });
     }
   } catch (error) {
     next(error);

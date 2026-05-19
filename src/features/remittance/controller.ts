@@ -1,0 +1,279 @@
+import { NextFunction, Request, Response } from "express";
+import stripePackage from "stripe";
+import { Req } from "../../types";
+import response from "../../utilities/response";
+import Remittance, { RemittanceType } from "./model";
+import { Settings } from "../settings/model";
+import { paginateQuery } from "../../utilities/pagination";
+import { buildQueryOptions } from "../../utilities/buildQueryOptions";
+
+const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
+
+/**
+ * POST /remittance/stripe
+ * Coordinator creates a Stripe Checkout session to remit funds to admin.
+ */
+export const createStripeRemittance = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  const { amount, description } = req.body;
+  const coordinatorId = req.user?._id;
+  const centerId = req.user?.center;
+
+  try {
+    if (!centerId) {
+      return response(
+        res,
+        400,
+        "You are not assigned to any center. Please contact admin.",
+      );
+    }
+
+    if (!amount || typeof amount !== "number" || amount <= 0) {
+      return response(res, 400, "A valid amount (in cents) is required.");
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: "usd",
+            product_data: {
+              name: description || "School Fees Remittance",
+            },
+            unit_amount: amount,
+          },
+          quantity: 1,
+        },
+      ],
+      metadata: {
+        type: "remittance",
+        coordinatorId: coordinatorId ? coordinatorId.toString() : "",
+        centerId: centerId.toString(),
+      },
+      mode: "payment",
+      success_url:
+        (process.env.BASEURL || "") + "/dashboard/credit-admin?success=true",
+      cancel_url:
+        (process.env.BASEURL || "") + "/dashboard/credit-admin?success=false",
+    });
+
+    // We no longer create a pending remittance record for Stripe.
+    // The Remittance record will be created directly as "paid" when the Stripe Webhook fires.
+
+    response(res, 200, "Stripe checkout session created", { url: session.url });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /remittance/zelle
+ * Coordinator submits a Zelle remittance (manual payment).
+ * Returns admin's Zelle details for the coordinator to send payment.
+ */
+export const createZelleRemittance = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  const { amount, description } = req.body;
+  const coordinatorId = req.user?._id;
+  const centerId = req.user?.center;
+
+  try {
+    if (!centerId) {
+      return response(
+        res,
+        400,
+        "You are not assigned to any center. Please contact admin.",
+      );
+    }
+
+    if (!amount || typeof amount !== "number" || amount <= 0) {
+      return response(res, 400, "A valid amount (in cents) is required.");
+    }
+
+    // Fetch admin Zelle details from settings
+    const settings = await Settings.findOne();
+    if (!settings?.zelleEmail || !settings?.zelleName) {
+      return response(
+        res,
+        400,
+        "Admin has not configured Zelle payment details yet. Please contact admin.",
+      );
+    }
+
+    // Create a remittance record
+    const remittance = await Remittance.create({
+      coordinatorId,
+      centerId,
+      amount,
+      method: "zelle",
+      status: "pending_confirmation",
+      description: description || "School fees remittance",
+    });
+
+    // Notify admin
+    try {
+      const adminEmail = process.env.ADMIN_EMAIL || "admin@example.com"; 
+      // If there's an actual admin user list, we could find them and send. 
+      // For now, assume admin email handles notification.
+      // await mailer(adminEmail, "New Zelle Remittance Pending", { amount: amount / 100 }, "zelle_pending");
+    } catch (e) {
+      console.warn("Failed to notify admin of Zelle payment", e);
+    }
+
+    response(res, 201, "Zelle remittance submitted. Awaiting admin confirmation.", {
+      remittance,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /remittance/zelle-details
+ * Coordinator fetches admin's Zelle details (to show before submitting).
+ */
+export const getZelleDetails = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const settings = await Settings.findOne();
+    if (!settings?.zelleEmail || !settings?.zelleName) {
+      return response(
+        res,
+        404,
+        "Admin has not configured Zelle payment details yet.",
+      );
+    }
+
+    response(res, 200, "Zelle details fetched", {
+      email: settings.zelleEmail,
+      name: settings.zelleName,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /remittance
+ * Coordinators see their own remittances; admins see all. Paginated.
+ */
+export const getRemittances = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { query, sort } = buildQueryOptions<RemittanceType>(req.query, [
+      "amount",
+      "method",
+      "status",
+      "createdAt",
+    ]);
+
+    if (req.user?.type === "coordinator") {
+      query.coordinatorId = req.user._id;
+    }
+
+    // Allow filtering by status for admins
+    if (req.query.status) {
+      query.status = req.query.status;
+    }
+
+    const result = await paginateQuery(Remittance, query, {
+      page: req.query.page ? Number(req.query.page) : undefined,
+      limit: req.query.limit ? Number(req.query.limit) : undefined,
+      sort: sort || { createdAt: -1 },
+      populate: [
+        { path: "coordinatorId", select: "firstName lastName email" },
+        { path: "centerId", select: "name" },
+        { path: "confirmedBy", select: "firstName lastName" },
+      ],
+      lean: true,
+    });
+
+    response(res, 200, "Remittances fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PATCH /remittance/:id/confirm
+ * Admin confirms a pending Zelle remittance.
+ */
+export const confirmRemittance = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const remittance = await Remittance.findById(req.params.id);
+
+    if (!remittance) {
+      return response(res, 404, "Remittance not found");
+    }
+
+    if (remittance.status !== "pending_confirmation") {
+      return response(
+        res,
+        400,
+        `Cannot confirm a remittance with status "${remittance.status}"`,
+      );
+    }
+
+    remittance.status = "paid";
+    remittance.confirmedBy = req.user?._id;
+    remittance.confirmedAt = new Date();
+    await remittance.save();
+
+    response(res, 200, "Remittance confirmed successfully", remittance);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PATCH /remittance/:id/reject
+ * Admin rejects a pending remittance.
+ */
+export const rejectRemittance = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  const { reason } = req.body;
+
+  try {
+    const remittance = await Remittance.findById(req.params.id);
+
+    if (!remittance) {
+      return response(res, 404, "Remittance not found");
+    }
+
+    if (remittance.status !== "pending_confirmation") {
+      return response(
+        res,
+        400,
+        `Cannot reject a remittance with status "${remittance.status}"`,
+      );
+    }
+
+    remittance.status = "rejected";
+    remittance.rejectedReason = reason || "Rejected by admin";
+    await remittance.save();
+
+    response(res, 200, "Remittance rejected", remittance);
+  } catch (error) {
+    next(error);
+  }
+};
