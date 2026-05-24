@@ -3,11 +3,15 @@ import { Req } from "../../types";
 import response from "../../utilities/response";
 import { Settings } from "./model";
 
-export const getSettings = async (req: Req, res: Response, next: NextFunction) => {
+export const getSettings = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     let settings = await Settings.findOne();
     if (!settings) {
-      settings = await Settings.create({ registrationFee: 1000 });
+      settings = await Settings.create({ registrationFee: 2000 });
     }
     response(res, 200, "Settings fetched successfully", settings);
   } catch (error) {
@@ -15,7 +19,11 @@ export const getSettings = async (req: Req, res: Response, next: NextFunction) =
   }
 };
 
-export const updateSettings = async (req: Req, res: Response, next: NextFunction) => {
+export const updateSettings = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   const { registrationFee, zelleEmail, zelleName } = req.body;
 
   // At least one field must be provided
@@ -33,7 +41,9 @@ export const updateSettings = async (req: Req, res: Response, next: NextFunction
   try {
     let settings = await Settings.findOne();
     if (!settings) {
-      settings = await Settings.create({ registrationFee: registrationFee ?? 1000 });
+      settings = await Settings.create({
+        registrationFee: registrationFee ?? 2000,
+      });
     }
 
     if (hasRegistrationFee) settings.registrationFee = registrationFee;
