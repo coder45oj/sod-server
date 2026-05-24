@@ -130,7 +130,7 @@ export const stripeWebhookHandler = async (
 
       if (metadataType === "remittance") {
         // --- Remittance Flow ---
-        const { coordinatorId, centerId } = session.metadata;
+        const { coordinatorId, centerId, description } = session.metadata;
         const stripeSessionId = session.id;
 
         // Use mongoose models by doing an inline require or assume they are imported
@@ -184,7 +184,7 @@ export const stripeWebhookHandler = async (
           method: "stripe",
           status: "paid",
           stripeSessionId,
-          description: "School Fees Remittance via Stripe",
+          description: description || "School Fees Remittance",
           confirmedAt: new Date(),
           receiptUrl,
           academicYear,

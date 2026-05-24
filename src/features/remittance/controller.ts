@@ -43,6 +43,8 @@ export const createStripeRemittance = async (
   const { amount, description } = req.body;
   const coordinatorId = req.user?._id;
   const centerId = req.user?.center;
+  const remittanceDescription =
+    typeof description === "string" ? description.trim() : "";
 
   try {
     if (!centerId) {
@@ -57,6 +59,10 @@ export const createStripeRemittance = async (
       return response(res, 400, "A valid amount (in cents) is required.");
     }
 
+    if (!remittanceDescription) {
+      return response(res, 400, "A description is required.");
+    }
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -64,7 +70,7 @@ export const createStripeRemittance = async (
           price_data: {
             currency: "usd",
             product_data: {
-              name: description || "School Fees Remittance",
+              name: remittanceDescription,
             },
             unit_amount: amount,
           },
@@ -75,6 +81,7 @@ export const createStripeRemittance = async (
         type: "remittance",
         coordinatorId: coordinatorId ? coordinatorId.toString() : "",
         centerId: centerId.toString(),
+        description: remittanceDescription,
       },
       mode: "payment",
       success_url:
@@ -105,6 +112,8 @@ export const createZelleRemittance = async (
   const { amount, description } = req.body;
   const coordinatorId = req.user?._id;
   const centerId = req.user?.center;
+  const remittanceDescription =
+    typeof description === "string" ? description.trim() : "";
 
   try {
     if (!centerId) {
@@ -117,6 +126,10 @@ export const createZelleRemittance = async (
 
     if (!amount || typeof amount !== "number" || amount <= 0) {
       return response(res, 400, "A valid amount (in cents) is required.");
+    }
+
+    if (!remittanceDescription) {
+      return response(res, 400, "A description is required.");
     }
 
     // Fetch admin Zelle details from settings
@@ -137,7 +150,7 @@ export const createZelleRemittance = async (
       amount,
       method: "zelle",
       status: "pending_confirmation",
-      description: description || "School fees remittance",
+      description: remittanceDescription,
       academicYear,
     });
 
@@ -154,7 +167,7 @@ export const createZelleRemittance = async (
           coordinatorName,
           centerName: (centerDoc as any)?.name || "Unknown Center",
           amount: (amount / 100).toFixed(2),
-          description: description || "School fees remittance",
+          description: remittanceDescription,
           date: new Date().toLocaleDateString("en-US", {
             year: "numeric",
             month: "long",
