@@ -93,6 +93,7 @@ export const fetchAllUsers = async (
       "lastName",
       "address",
       "center",
+      "admissionYear",
       "type",
     ]);
     const result = await paginateQuery(User, query, {
@@ -136,7 +137,9 @@ export const updateProfile = async (
 
     const updatePayload: Record<string, unknown> = { ...body };
     const userBeforeUpdate = await User.findById(targetId).lean();
-    const previouslyCompleted = userBeforeUpdate ? hasCompletedIntake(userBeforeUpdate) : false;
+    const previouslyCompleted = userBeforeUpdate
+      ? hasCompletedIntake(userBeforeUpdate)
+      : false;
 
     if (body.intakeFormData) {
       const intakeState = resolveIntakeState(body.intakeFormData);
