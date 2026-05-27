@@ -250,7 +250,7 @@ export const stripeWebhookHandler = async (
         if (student && !student.matricNumber) {
           const matricNumber = await generateMatricNumber(
             student.admissionYear || new Date().getFullYear(),
-            student.departmentCode,
+            student.departmentCode || "SOD",
           );
           student.matricNumber = matricNumber;
           student.paymentStatus = "paid";

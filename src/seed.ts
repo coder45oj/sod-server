@@ -4,7 +4,7 @@ config();
 
 import connectDB from "./config/connectDB";
 import Center from "./features/center/model";
-import { User } from "./features/user/model";
+import { User, Student, Coordinator } from "./features/user/model";
 import Payment from "./features/payment/model";
 import Remittance from "./features/remittance/model";
 
@@ -38,12 +38,11 @@ const runSeed = async () => {
     console.log("Creating 5 Coordinators...");
     const coordinators = [];
     for (let i = 0; i < 5; i++) {
-      const coord = await User.create({
+      const coord = await Coordinator.create({
         firstName: randomElement(firstNames),
         lastName: randomElement(lastNames),
         email: `coordinator${i}@example.com`,
         password: "password123", // Pre-save hook hashes it
-        type: "coordinator",
         status: "active",
         center: centers[i]._id,
         emailVerified: true
@@ -55,12 +54,11 @@ const runSeed = async () => {
     console.log("Creating 20 Students...");
     const students = [];
     for (let i = 0; i < 20; i++) {
-      const student = await User.create({
+      const student = await Student.create({
         firstName: randomElement(firstNames),
         lastName: randomElement(lastNames),
         email: `student${i}@example.com`,
         password: "password123",
-        type: "user",
         status: "active",
         center: randomElement(centers)._id,
         emailVerified: true,

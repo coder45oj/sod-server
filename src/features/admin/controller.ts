@@ -1,7 +1,7 @@
 import { NextFunction, Response } from "express";
 import response from "../../utilities/response";
 import { createToken, verifyToken } from "../token/service";
-import { User } from "../user/model";
+import { Coordinator, User } from "../user/model";
 import { Req } from "../../types";
 import mailer from "../../service/mailer";
 import Token from "../token/model";
@@ -28,25 +28,24 @@ export const inviteCoordinator = async (
 
     let invitedUser;
     if (existing) {
-      existing.type = "coordinator";
-      existing.center = centerId;
-      existing.status = "inactive";
-      existing.deactivated = true;
-      existing.coordinatorAssignedAt = new Date();
-      existing.coordinatorUnassignedAt = null;
-      existing.coordinatorUnassignedReason = null;
-      existing.unassignedAt = null;
-      existing.firstName = firstName || existing.firstName;
-      existing.lastName = lastName || existing.lastName;
-      await existing.save();
-      invitedUser = existing;
+      invitedUser = Coordinator.hydrate(existing.toObject());
+      invitedUser.type = "coordinator";
+      invitedUser.center = centerId;
+      invitedUser.status = "inactive";
+      invitedUser.deactivated = true;
+      invitedUser.coordinatorAssignedAt = new Date();
+      invitedUser.coordinatorUnassignedAt = null;
+      invitedUser.coordinatorUnassignedReason = null;
+      invitedUser.unassignedAt = null;
+      invitedUser.firstName = firstName || invitedUser.firstName;
+      invitedUser.lastName = lastName || invitedUser.lastName;
+      await invitedUser.save();
     } else {
-      invitedUser = await User.create({
+      invitedUser = await Coordinator.create({
         email,
         firstName,
         lastName,
         center: centerId,
-        type: "coordinator",
         status: "inactive",
         deactivated: true,
         coordinatorAssignedAt: new Date(),
@@ -79,7 +78,11 @@ export const inviteCoordinator = async (
   }
 };
 
-export const deleteInvite = async (req: Req, res: Response, next: NextFunction) => {
+export const deleteInvite = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   const { id } = req.params;
 
   try {
@@ -283,7 +286,6 @@ export const updateCoordinatorDeactivation = async (
 
     const user = await User.findById(id);
     if (!user) return response(res, 404, "User not found");
-
 
     user.deactivated = deactivated;
     user.status = deactivated ? "inactive" : "active";

@@ -8,6 +8,7 @@ import { createToken, verifyToken } from "../token/service";
 import mailer from "../../service/mailer";
 import { signJWT } from "../../utilities/JWT";
 import { Req } from "../../types";
+import { shapeUserResponse } from "../../utilities/shapeUserResponse";
 
 const getCoordinatorStatus = (user: {
   type?: string;
@@ -155,9 +156,8 @@ export const login = async (
     const token = signJWT({ _id: user._id });
     await User.findByIdAndUpdate(user._id, { status: "active" });
 
-    // Re-fetch user data without password
     const sanitizedUser = await User.findById(user._id).select("-password");
-    const userData = sanitizedUser?.toObject();
+    const userData = sanitizedUser ? shapeUserResponse(sanitizedUser.toObject()) : null;
     return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, {
       token,
       user: userData

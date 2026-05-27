@@ -14,33 +14,36 @@ export interface UserType extends Document {
   email: string;
   password: string;
   phone: string;
-  departmentCode: string;
-  admissionYear: number;
-  matricNumber: string;
-  paymentStatus: string;
   avatar: avatarObject;
   emailVerified: boolean;
   type: string;
   center: Schema.Types.ObjectId | null;
-  address: string;
-  state: string;
-  age: number;
-  birthday: Date;
-  gender: string;
   status: string;
   loginLast: Date;
   deactivated: boolean;
+
+  // Coordinator/Admin specific root fields
+  address?: string;
+  state?: string;
+  birthday?: Date;
   coordinatorAssignedAt?: Date | null;
   coordinatorUnassignedAt?: Date | null;
   coordinatorUnassignedReason?: string | null;
   unassignedAt?: Date | null;
+
+  // Student specific root fields
+  departmentCode?: string;
+  admissionYear?: number;
+  matricNumber?: string;
+  paymentStatus?: string;
   intakeFormStatus?: IntakeFormStatus;
   intakeFormProgress?: number;
   intakeCompletedAt?: Date | null;
   intakeFormData?: UserIntakeFormData;
 }
 
-const userSchema: Schema = new Schema(
+// ─── BASE USER SCHEMA (Fields common to all users) ──────────────────────────
+const baseUserSchema: Schema = new Schema(
   {
     firstName: {
       type: String,
@@ -67,14 +70,6 @@ const userSchema: Schema = new Schema(
         return this.status === "active";
       },
     },
-    departmentCode: { type: String, default: "SOD" },
-    admissionYear: Number,
-    matricNumber: { type: String, sparse: true },
-    paymentStatus: {
-      type: String,
-      enum: ["paid", "pending", "failed"],
-      default: "pending",
-    },
     emailVerified: {
       type: Boolean,
       default: false,
@@ -83,27 +78,11 @@ const userSchema: Schema = new Schema(
       type: String,
       enum: ["admin", "user", "super", "coordinator"],
       default: "user",
+      required: true,
     },
     center: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Center",
-    },
-    address: {
-      type: String,
-    },
-    state: {
-      type: String,
-    },
-    age: {
-      type: Number,
-      min: 0,
-    },
-    birthday: {
-      type: Date,
-    },
-    gender: {
-      type: String,
-      enum: ["male", "female", "other"],
     },
     createdBy: {
       type: Schema.Types.ObjectId,
@@ -120,85 +99,101 @@ const userSchema: Schema = new Schema(
     },
     loginLast: { type: Date },
     deactivated: { type: Boolean, required: true, default: false },
-    coordinatorAssignedAt: { type: Date, default: null },
-    coordinatorUnassignedAt: { type: Date, default: null },
-    coordinatorUnassignedReason: { type: String, default: null },
-    unassignedAt: { type: Date, default: null },
-    intakeFormStatus: {
-      type: String,
-      enum: ["draft", "in_progress", "completed", "submitted"],
-      default: "draft",
-    },
-    intakeFormProgress: {
-      type: Number,
-      default: 0,
-      min: 0,
-      max: 100,
-    },
-    intakeCompletedAt: {
-      type: Date,
-      default: null,
-    },
-    intakeFormData: {
-      personalInfo: {
-        mailingCity: { type: String },
-        mailingState: { type: String },
-        mailingZipCode: { type: String },
-        residentialAddress: { type: String },
-        dateOfBirth: { type: String },
-        gender: { type: String },
-        maritalStatus: { type: String },
-        nationality: { type: String },
-        ethnicOrigin: { type: String },
-        homePhone: { type: String },
-        officePhone: { type: String },
-        email: { type: String },
-        height: { type: String },
-        heightUnit: { type: String },
-      },
-      spiritualExperience: {
-        bornAgain: { type: String },
-        bornAgainWhen: { type: String },
-        bornAgainWhere: { type: String },
-        holyGhostBaptized: { type: String },
-        holyGhostWhen: { type: String },
-        holyGhostWhere: { type: String },
-        waterImmersionBaptized: { type: String },
-        waterImmersionWhen: { type: String },
-        waterImmersionWhere: { type: String },
-        churchName: { type: String },
-        churchLocation: { type: String },
-        pastorName: { type: String },
-      },
-      educationalExperience: {
-        schoolsAttended: { type: String },
-        dates: { type: String },
-        qualificationsObtained: { type: String },
-      },
-      employmentStatus: {
-        status: { type: String },
-        familyAnnualIncome: { type: String },
-      },
-      declaration: {
-        agreed: { type: Boolean, default: false },
-        name: { type: String },
-        address: { type: String },
-        signatureDate: { type: String },
-      },
-    },
   },
-
-  { timestamps: true },
+  { 
+    timestamps: true,
+    discriminatorKey: "type",
+  }
 );
 
-userSchema.pre("save", function (next) {
+baseUserSchema.pre("save", function (next) {
   if (this.isModified("password")) {
     this.password = bcrypt.hashSync(this.password, 12);
   }
   next();
 });
 
-userSchema.index(
+baseUserSchema.index({ type: 1, deactivated: 1, center: 1, emailVerified: 1 });
+
+// The Base User Model
+export const User = model<UserType>("User", baseUserSchema);
+
+
+// ─── STUDENT SCHEMA (Discriminator: "user") ───────────────────────────────
+const studentSchema = new Schema({
+  departmentCode: { type: String, default: "SOD" },
+  admissionYear: Number,
+  matricNumber: { type: String, sparse: true },
+  paymentStatus: {
+    type: String,
+    enum: ["paid", "pending", "failed"],
+    default: "pending",
+  },
+  intakeFormStatus: {
+    type: String,
+    enum: ["draft", "in_progress", "completed", "submitted"],
+    default: "draft",
+  },
+  intakeFormProgress: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100,
+  },
+  intakeCompletedAt: {
+    type: Date,
+    default: null,
+  },
+  intakeFormData: {
+    personalInfo: {
+      mailingCity: { type: String },
+      mailingState: { type: String },
+      mailingZipCode: { type: String },
+      residentialAddress: { type: String },
+      dateOfBirth: { type: String },
+      gender: { type: String },
+      maritalStatus: { type: String },
+      nationality: { type: String },
+      ethnicOrigin: { type: String },
+      homePhone: { type: String },
+      officePhone: { type: String },
+      email: { type: String },
+      height: { type: String },
+      heightUnit: { type: String },
+    },
+    spiritualExperience: {
+      bornAgain: { type: String },
+      bornAgainWhen: { type: String },
+      bornAgainWhere: { type: String },
+      holyGhostBaptized: { type: String },
+      holyGhostWhen: { type: String },
+      holyGhostWhere: { type: String },
+      waterImmersionBaptized: { type: String },
+      waterImmersionWhen: { type: String },
+      waterImmersionWhere: { type: String },
+      churchName: { type: String },
+      churchLocation: { type: String },
+      pastorName: { type: String },
+    },
+    educationalExperience: {
+      schoolsAttended: { type: String },
+      dates: { type: String },
+      qualificationsObtained: { type: String },
+    },
+    employmentStatus: {
+      status: { type: String },
+      familyAnnualIncome: { type: String },
+    },
+    declaration: {
+      agreed: { type: Boolean, default: false },
+      name: { type: String },
+      address: { type: String },
+      signatureDate: { type: String },
+    },
+  },
+});
+
+studentSchema.index(
   { matricNumber: 1 },
   {
     unique: true,
@@ -206,6 +201,25 @@ userSchema.index(
   },
 );
 
-userSchema.index({ type: 1, deactivated: 1, center: 1, emailVerified: 1 });
+export const Student = User.discriminator<UserType>("user", studentSchema);
 
-export const User = model<UserType>("User", userSchema);
+
+// ─── COORDINATOR SCHEMA (Discriminator: "coordinator") ────────────────────
+const coordinatorSchema = new Schema({
+  address: { type: String },
+  state: { type: String },
+  birthday: { type: Date },
+  coordinatorAssignedAt: { type: Date, default: null },
+  coordinatorUnassignedAt: { type: Date, default: null },
+  coordinatorUnassignedReason: { type: String, default: null },
+  unassignedAt: { type: Date, default: null },
+});
+
+export const Coordinator = User.discriminator<UserType>("coordinator", coordinatorSchema);
+
+
+// ─── ADMIN SCHEMA (Discriminators: "admin" and "super") ────────────────────
+const adminSchema = new Schema({});
+
+export const Admin = User.discriminator<UserType>("admin", adminSchema);
+export const SuperAdmin = User.discriminator<UserType>("super", adminSchema);

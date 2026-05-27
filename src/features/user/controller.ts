@@ -1,7 +1,14 @@
 import { Response, NextFunction } from "express";
 
 import { Req } from "../../types";
-import { User, UserType } from "./model";
+import {
+  Admin,
+  Coordinator,
+  Student,
+  SuperAdmin,
+  User,
+  UserType,
+} from "./model";
 import response from "../../utilities/response";
 import { deleteFile, fileUploader } from "../../middleware/file-handler";
 import { Schema } from "mongoose";
@@ -10,6 +17,7 @@ import { paginateQuery } from "../../utilities/pagination";
 import { resolveIntakeState, hasCompletedIntake } from "./intake";
 import mailer from "../../service/mailer";
 import { signJWT } from "../../utilities/JWT";
+import { shapeUserResponse } from "../../utilities/shapeUserResponse";
 
 const getCoordinatorStatus = (user: Partial<UserType>) => {
   if (user.type !== "coordinator") return undefined;
@@ -32,7 +40,12 @@ export const getUserById = async (
   try {
     const user = await User.findById(req.params._id).populate("center").lean();
     if (!user) return response(res, 404, "User does not exist");
-    return response(res, 200, "User details", withCoordinatorStatus(user));
+    return response(
+      res,
+      200,
+      "User details",
+      withCoordinatorStatus(shapeUserResponse(user)),
+    );
   } catch (error) {
     next(error);
   }
@@ -50,7 +63,7 @@ export const fetchUser = async (
       res,
       200,
       "User details",
-      withCoordinatorStatus(user.toObject()),
+      withCoordinatorStatus(shapeUserResponse(user.toObject())),
     );
   } catch (error) {
     next(error);
@@ -104,7 +117,7 @@ export const fetchAllUsers = async (
       populate: "center",
     });
     const docsWithStatus = result.docs.map((entry) =>
-      withCoordinatorStatus(entry),
+      withCoordinatorStatus(shapeUserResponse(entry)),
     );
     return response(res, 200, "users fetched successfully", {
       ...result,
@@ -133,15 +146,46 @@ export const updateProfile = async (
       return response(res, 403, "You are not allowed to update this profile");
     }
 
-    const query: { _id: Schema.Types.ObjectId | string } = { _id: targetId };
-
     const updatePayload: Record<string, unknown> = { ...body };
     const userBeforeUpdate = await User.findById(targetId).lean();
-    const previouslyCompleted = userBeforeUpdate
-      ? hasCompletedIntake(userBeforeUpdate)
-      : false;
+    if (!userBeforeUpdate) return response(res, 404, "User does not exist");
+    const previouslyCompleted = hasCompletedIntake(userBeforeUpdate);
 
-    if (body.intakeFormData) {
+    const modelByType = {
+      user: Student,
+      coordinator: Coordinator,
+      admin: Admin,
+      super: SuperAdmin,
+    } as const;
+    const Model =
+      modelByType[userBeforeUpdate.type as keyof typeof modelByType] || User;
+
+    // Mismatched role-specific fields must not be allowed to update
+    const STUDENT_ONLY_FIELDS = [
+      "intakeFormData",
+      "intakeFormStatus",
+      "intakeFormProgress",
+      "intakeCompletedAt",
+      "paymentStatus",
+      "matricNumber",
+      "departmentCode",
+      "admissionYear",
+    ];
+    const COORDINATOR_ONLY_FIELDS = [
+      "coordinatorAssignedAt",
+      "coordinatorUnassignedAt",
+      "coordinatorUnassignedReason",
+      "unassignedAt",
+    ];
+
+    if (userBeforeUpdate.type !== "user") {
+      STUDENT_ONLY_FIELDS.forEach((field) => delete updatePayload[field]);
+    }
+    if (userBeforeUpdate.type !== "coordinator") {
+      COORDINATOR_ONLY_FIELDS.forEach((field) => delete updatePayload[field]);
+    }
+
+    if (userBeforeUpdate.type === "user" && body.intakeFormData) {
       const intakeState = resolveIntakeState(body.intakeFormData);
       updatePayload.intakeFormProgress = intakeState.progress;
       updatePayload.intakeFormStatus = intakeState.status;
@@ -160,9 +204,13 @@ export const updateProfile = async (
       }
     }
 
-    const updatedUser = await User.findOneAndUpdate(query, updatePayload, {
-      new: true,
-    }).lean();
+    const updatedUser = await Model.findOneAndUpdate(
+      { _id: targetId },
+      updatePayload,
+      {
+        new: true,
+      },
+    ).lean();
     if (!updatedUser) return response(res, 404, "User does not exist");
 
     // If onboarding was just completed, send welcome email
@@ -179,7 +227,12 @@ export const updateProfile = async (
       );
     }
 
-    return response(res, 200, "Profile updated", updatedUser);
+    return response(
+      res,
+      200,
+      "Profile updated",
+      withCoordinatorStatus(shapeUserResponse(updatedUser)),
+    );
   } catch (error) {
     next(error);
   }

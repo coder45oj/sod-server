@@ -1,4 +1,11 @@
-import { User, UserType } from "./model";
+import {
+  Admin,
+  Coordinator,
+  Student,
+  SuperAdmin,
+  User,
+  UserType,
+} from "./model";
 import { serviceReturnType } from "../../types";
 import Registration from "../registration/model";
 
@@ -31,7 +38,21 @@ export const createUser = async (
     const admissionYear =
       userDetails.admissionYear ?? (await resolveAdmissionYear());
 
-    const user = await User.create({
+    const modelByType = {
+      user: Student,
+      coordinator: Coordinator,
+      admin: Admin,
+      super: SuperAdmin,
+    } as const;
+    const userType =
+      userDetails.type === "coordinator" ||
+      userDetails.type === "admin" ||
+      userDetails.type === "super"
+        ? userDetails.type
+        : "user";
+    const Model = modelByType[userType];
+
+    const user = await Model.create({
       ...userDetails,
       admissionYear,
     });
