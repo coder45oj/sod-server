@@ -186,7 +186,18 @@ export const updateProfile = async (
     }
 
     if (userBeforeUpdate.type === "user" && body.intakeFormData) {
-      const intakeState = resolveIntakeState(body.intakeFormData);
+      const existingIntake = userBeforeUpdate.intakeFormData || {};
+      const mergedIntakeFormData = {
+        ...existingIntake,
+        ...body.intakeFormData,
+        personalInfo: {
+          ...(existingIntake as Record<string, any>).personalInfo,
+          ...(body.intakeFormData as Record<string, any>).personalInfo,
+        },
+      };
+      updatePayload.intakeFormData = mergedIntakeFormData;
+
+      const intakeState = resolveIntakeState(mergedIntakeFormData);
       updatePayload.intakeFormProgress = intakeState.progress;
       updatePayload.intakeFormStatus = intakeState.status;
       updatePayload.intakeCompletedAt = intakeState.intakeCompletedAt;

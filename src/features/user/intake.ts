@@ -1,4 +1,8 @@
-export type IntakeFormStatus = "draft" | "in_progress" | "completed" | "submitted";
+export type IntakeFormStatus =
+  | "draft"
+  | "in_progress"
+  | "completed"
+  | "submitted";
 
 export type IntakeYesNo = "yes" | "no";
 
@@ -56,7 +60,9 @@ const isFilled = (value: unknown) => {
   return true;
 };
 
-export const calculateIntakeProgress = (intakeFormData?: UserIntakeFormData) => {
+export const calculateIntakeProgress = (
+  intakeFormData?: UserIntakeFormData,
+) => {
   if (!intakeFormData) return 0;
 
   const personal = intakeFormData.personalInfo || {};
@@ -89,7 +95,6 @@ export const calculateIntakeProgress = (intakeFormData?: UserIntakeFormData) => 
     education.dates,
     education.qualificationsObtained,
     employment.status,
-    employment.familyAnnualIncome,
     declaration.agreed,
   ];
 
@@ -99,7 +104,8 @@ export const calculateIntakeProgress = (intakeFormData?: UserIntakeFormData) => 
 
 export const resolveIntakeState = (intakeFormData?: UserIntakeFormData) => {
   const progress = calculateIntakeProgress(intakeFormData);
-  const status: IntakeFormStatus = progress >= 100 ? "completed" : "in_progress";
+  const status: IntakeFormStatus =
+    progress >= 100 ? "completed" : "in_progress";
 
   return {
     progress,
