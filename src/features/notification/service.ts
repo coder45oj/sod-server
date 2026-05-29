@@ -67,3 +67,11 @@ export const markAllNotificationsAsRead = async (
     { isRead: true }
   );
 };
+
+export const markNotificationsByTransactionAsRead = async (transactionId: string) => {
+  return Notification.updateMany(
+    { transactionId, isRead: false },
+    { isRead: true }
+  );
+};
+

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Transaction, { ITransaction, TransactionStatus, TransactionType, PaymentMethod } from "./model";
-import { createNotification } from "../notification/service";
+import { createNotification, markNotificationsByTransactionAsRead } from "../notification/service";
 import { NotificationType } from "../notification/model";
 import Registration from "../registration/model";
 import { User } from "../user/model";
@@ -92,6 +92,9 @@ export const confirmTransaction = async (
   }
   transaction.confirmedAt = new Date();
   await transaction.save();
+
+  // Mark pending notifications for this transaction as read
+  await markNotificationsByTransactionAsRead(transactionId);
 
   // Create notifications and take feature-specific actions based on transaction type!
   const creator = await User.findById(transaction.createdBy);
@@ -263,6 +266,9 @@ export const rejectTransaction = async (
   transaction.status = TransactionStatus.REJECTED;
   transaction.rejectionReason = rejectionReason || "Rejected by admin";
   await transaction.save();
+
+  // Mark pending notifications for this transaction as read
+  await markNotificationsByTransactionAsRead(transactionId);
 
   // 3.1 Notify Creator of rejection
   await createNotification({
