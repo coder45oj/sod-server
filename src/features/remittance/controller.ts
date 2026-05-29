@@ -1,4 +1,5 @@
-import { NextFunction, Request, Response } from "express";
+import mongoose from "mongoose";
+import { NextFunction, Response } from "express";
 import stripePackage from "stripe";
 import { Req } from "../../types";
 import response from "../../utilities/response";
@@ -407,9 +408,17 @@ export const uploadRemittanceReceipt = async (
       );
     }
 
-    remittance.receiptImageUrl =
-      (data as any)?.secure_url || (data as any)?.url;
+    const secureUrl = (data as any)?.secure_url || (data as any)?.url;
+    remittance.receiptImageUrl = secureUrl;
     await remittance.save();
+
+    const Transaction = mongoose.models.Transaction;
+    if (Transaction) {
+      await Transaction.findOneAndUpdate(
+        { createdBy: remittance.coordinatorId, amount: remittance.amount, status: "pending", type: "remittance" },
+        { zelleReceiptUrl: secureUrl }
+      );
+    }
 
     response(res, 200, "Receipt uploaded successfully", remittance);
   } catch (error) {

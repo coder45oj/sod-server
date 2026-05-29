@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { NextFunction, Response } from "express";
 import stripePackage from "stripe";
 import { Req } from "../../types";
@@ -372,8 +373,23 @@ export const uploadManualOrderReceipt = async (
       return response(res, 400, upload.message || "Upload failed");
     }
 
-    order.receiptUrl = (upload.data as any)?.secure_url || (upload.data as any)?.url;
+    const secureUrl = (upload.data as any)?.secure_url || (upload.data as any)?.url;
+    order.receiptUrl = secureUrl;
     await order.save();
+
+    const Transaction = mongoose.models.Transaction;
+    if (Transaction) {
+      await Transaction.findOneAndUpdate(
+        { 
+          type: "manual_order",
+          $or: [
+            { "metadata.orderId": order._id.toString() },
+            { createdBy: order.coordinatorId, amount: order.amount, status: "pending" }
+          ]
+        },
+        { zelleReceiptUrl: secureUrl }
+      );
+    }
 
     return response(res, 200, "Receipt uploaded successfully", { order });
   } catch (error) {

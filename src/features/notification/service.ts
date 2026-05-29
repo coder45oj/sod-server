@@ -23,7 +23,15 @@ export const getUserNotifications = async (userId: string, role: string) => {
       { recipient: userId },
       { roleRecipient: role }
     ]
-  }).sort({ createdAt: -1 });
+  })
+    .populate({
+      path: "transactionId",
+      populate: [
+        { path: "createdBy", select: "firstName lastName email" },
+        { path: "center", select: "name" },
+      ],
+    })
+    .sort({ createdAt: -1 });
 };
 
 export const markNotificationAsRead = async (
