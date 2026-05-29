@@ -1,0 +1,64 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manual Books Order Receipt</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+      .container {
+        max-width: 700px;
+        margin: auto;
+        border: 1px solid #d1d5db;
+      }
+      .header {
+        padding: 28px;
+        background: linear-gradient(135deg, #001f54 0%, #001ec5 100%);
+      }
+      .header-text {
+        text-align: center;
+        font-size: 30px;
+        font-weight: bold;
+        color: #fff;
+      }
+      .email-body {
+        padding: 28px;
+      }
+      .article {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid rgba(173, 170, 170, 0.35);
+        padding: 10px 0;
+      }
+      .title {
+        font-weight: 700;
+      }
+      .body {
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <p class="header-text">School of Disciples</p>
+      </div>
+      <div class="email-body">
+        <p>Hi {{data.name}}</p>
+        <p>Your manuals order has been received successfully.</p>
+        <div class="article"><p class="title">Center</p><p class="body">{{data.centerName}}</p></div>
+        <div class="article"><p class="title">Zone</p><p class="body">{{data.zone}}</p></div>
+        <div class="article"><p class="title">Quantity</p><p class="body">{{data.quantity}}</p></div>
+        <div class="article"><p class="title">Amount</p><p class="body">{{data.amount}}</p></div>
+        <div class="article"><p class="title">Payment Method</p><p class="body">{{data.paymentMethod}}</p></div>
+        <div class="article"><p class="title">Mailing Address</p><p class="body">{{data.mailingAddress}}</p></div>
+        <div class="article"><p class="title">Other Concerns</p><p class="body">{{data.concerns}}</p></div>
+        <div class="article"><p class="title">Status</p><p class="body">{{data.status}}</p></div>
+        <div class="article"><p class="title">Date</p><p class="body">{{data.date}}</p></div>
+      </div>
+    </div>
+  </body>
+</html>

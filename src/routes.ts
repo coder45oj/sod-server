@@ -8,6 +8,9 @@ import adminRouter from "./features/admin/route";
 import registrationRouter from "./features/registration/route";
 import settingsRouter from "./features/settings/route";
 import remittanceRouter from "./features/remittance/route";
+import notificationRouter from "./features/notification/route";
+import manualOrderRouter from "./features/manual-order/route";
+import transactionRouter from "./features/transaction/route";
 
 const router = Router();
 
@@ -19,6 +22,10 @@ router.use("/admin", adminRouter);
 router.use("/registration", registrationRouter);
 router.use("/settings", settingsRouter);
 router.use("/remittance", remittanceRouter);
+router.use("/notification", notificationRouter);
+router.use("/manual-order", manualOrderRouter);
+router.use("/transaction", transactionRouter);
 
 export default router;
+
 

@@ -1,0 +1,61 @@
+import Notification, { NotificationType } from "./model";
+
+export const createNotification = async (data: {
+  recipient?: string | any;
+  roleRecipient?: "admin" | "coordinator" | "student" | "super";
+  type: NotificationType;
+  transactionId?: string | any;
+  transactionType?: string;
+  message?: string;
+}) => {
+  try {
+    const notification = await Notification.create(data);
+    return notification;
+  } catch (error) {
+    console.error("Failed to create notification:", error);
+    throw error;
+  }
+};
+
+export const getUserNotifications = async (userId: string, role: string) => {
+  return Notification.find({
+    $or: [
+      { recipient: userId },
+      { roleRecipient: role }
+    ]
+  }).sort({ createdAt: -1 });
+};
+
+export const markNotificationAsRead = async (
+  notificationId: string,
+  userId: string,
+  userRole: string
+) => {
+  return Notification.findOneAndUpdate(
+    {
+      _id: notificationId,
+      $or: [
+        { recipient: userId },
+        { roleRecipient: userRole }
+      ]
+    },
+    { isRead: true },
+    { new: true }
+  );
+};
+
+export const markAllNotificationsAsRead = async (
+  userId: string,
+  userRole: string
+) => {
+  return Notification.updateMany(
+    {
+      isRead: false,
+      $or: [
+        { recipient: userId },
+        { roleRecipient: userRole }
+      ]
+    },
+    { isRead: true }
+  );
+};

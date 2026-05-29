@@ -14,6 +14,9 @@ import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { hasCompletedIntake } from "../user/intake";
 import { Settings } from "../settings/model";
 import Registration from "../registration/model";
+import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
+import { createTransaction, confirmTransaction } from "../transaction/service";
+import ManualOrder from "../manual-order/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -128,72 +131,109 @@ export const stripeWebhookHandler = async (
       // Extract metadata
       const metadataType = session.metadata?.type;
 
+      let receiptUrl: string | undefined;
+      const paymentIntentId =
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id;
+
+      if (paymentIntentId) {
+        try {
+          const paymentIntent = await stripe.paymentIntents.retrieve(
+            paymentIntentId,
+            { expand: ["latest_charge"] },
+          );
+          const latestCharge = paymentIntent.latest_charge;
+          if (latestCharge && typeof latestCharge !== "string") {
+            receiptUrl = latestCharge.receipt_url || undefined;
+          }
+        } catch (stripeErr) {
+          console.warn("Failed to fetch Stripe receipt URL", stripeErr);
+        }
+      }
+
       if (metadataType === "remittance") {
         // --- Remittance Flow ---
         const { coordinatorId, centerId, description } = session.metadata;
         const stripeSessionId = session.id;
 
-        // Use mongoose models by doing an inline require or assume they are imported
-        // Wait, Remittance model needs to be imported!
-        // Let me just import it at the top of the file
-        // I will do that in a separate chunk
         const Remittance = require("../remittance/model").default;
-
-        const existingRemittance = await Remittance.findOne({
-          stripeSessionId,
-        });
-
-        if (existingRemittance) {
-          if (existingRemittance.status !== "paid") {
-            existingRemittance.status = "paid";
-            existingRemittance.confirmedAt = new Date();
-            await existingRemittance.save();
-          }
-          return res.status(200).json({ received: true });
-        }
-
-        let receiptUrl: string | undefined;
-        const paymentIntentId =
-          typeof session.payment_intent === "string"
-            ? session.payment_intent
-            : session.payment_intent?.id;
-
-        if (paymentIntentId) {
-          try {
-            const paymentIntent = await stripe.paymentIntents.retrieve(
-              paymentIntentId,
-              { expand: ["latest_charge"] },
-            );
-            const latestCharge = paymentIntent.latest_charge;
-            if (latestCharge && typeof latestCharge !== "string") {
-              receiptUrl = latestCharge.receipt_url || undefined;
-            }
-          } catch (stripeErr) {
-            console.warn(
-              "Failed to fetch Stripe receipt URL for remittance",
-              stripeErr,
-            );
-          }
-        }
+        const existingRemittance = await Remittance.findOne({ stripeSessionId });
 
         const academicYear = await resolveAcademicYear();
-        const newRemittance = await Remittance.create({
-          coordinatorId,
-          centerId,
-          amount: session.amount_subtotal,
-          method: "stripe",
-          status: "paid",
-          stripeSessionId,
-          description: description || "School Fees Remittance",
-          confirmedAt: new Date(),
-          receiptUrl,
-          academicYear,
-        });
 
-        console.log(
-          `Remittance ${newRemittance._id} created and confirmed via Stripe`,
-        );
+        if (!existingRemittance) {
+          await Remittance.create({
+            coordinatorId,
+            centerId,
+            amount: session.amount_subtotal,
+            method: "stripe",
+            status: "paid",
+            stripeSessionId,
+            description: description || "School Fees Remittance",
+            confirmedAt: new Date(),
+            receiptUrl,
+            academicYear,
+          });
+        }
+
+        const existingTransaction = await Transaction.findOne({ stripeSessionId });
+        if (!existingTransaction) {
+          const transaction = await createTransaction({
+            type: TransactionType.REMITTANCE,
+            amount: session.amount_subtotal,
+            method: PaymentMethod.STRIPE,
+            status: TransactionStatus.PENDING,
+            createdBy: coordinatorId,
+            center: centerId,
+            description: description || "School Fees Remittance",
+            stripeSessionId,
+            zelleReceiptUrl: receiptUrl,
+          });
+          await confirmTransaction(transaction._id.toString());
+        }
+
+        console.log(`Remittance created and confirmed via Stripe`);
         return res.status(200).json({ received: true });
+
+      } else if (metadataType === "manual_order") {
+        // --- Manual Order Flow ---
+        const { orderId } = session.metadata;
+        const stripeSessionId = session.id;
+
+        const order = await ManualOrder.findById(orderId);
+        if (!order) {
+          return res.status(404).json({ message: "Manual order not found" });
+        }
+
+        if (order.status !== "paid") {
+          order.status = "paid";
+          order.stripeSessionId = stripeSessionId;
+          order.receiptUrl = receiptUrl;
+          order.confirmedAt = new Date();
+          await order.save();
+        }
+
+        const existingTransaction = await Transaction.findOne({ stripeSessionId });
+        if (!existingTransaction) {
+          const transaction = await createTransaction({
+            type: TransactionType.MANUAL_ORDER,
+            amount: session.amount_subtotal,
+            method: PaymentMethod.STRIPE,
+            status: TransactionStatus.PENDING,
+            createdBy: order.coordinatorId.toString(),
+            center: order.centerId.toString(),
+            description: `Manual Books Order - ${order.centerName}`,
+            stripeSessionId,
+            zelleReceiptUrl: receiptUrl,
+            metadata: { orderId: order._id.toString() },
+          });
+          await confirmTransaction(transaction._id.toString());
+        }
+
+        console.log(`Manual order created and confirmed via Stripe`);
+        return res.status(200).json({ received: true });
+
       } else {
         // --- Student Registration Flow ---
         const userId = session.metadata?.user;
@@ -204,83 +244,45 @@ export const stripeWebhookHandler = async (
         const student = await User.findById(userId);
         if (!student)
           return res.status(404).json({ message: "Student not found" });
-        // create payment receipt
 
         const existingPayment = await Payment.findOne({
           stripeSessionId: session.id,
         });
-        if (existingPayment) return res.status(200).json({ received: true });
-
-        let receiptUrl: string | undefined;
-        const paymentIntentId =
-          typeof session.payment_intent === "string"
-            ? session.payment_intent
-            : session.payment_intent?.id;
-
-        if (paymentIntentId) {
-          try {
-            const paymentIntent = await stripe.paymentIntents.retrieve(
-              paymentIntentId,
-              {
-                expand: ["latest_charge"],
-              },
-            );
-
-            const latestCharge = paymentIntent.latest_charge;
-            if (latestCharge && typeof latestCharge !== "string") {
-              receiptUrl = latestCharge.receipt_url || undefined;
-            }
-          } catch (stripeErr) {
-            console.warn("Failed to fetch Stripe receipt URL", stripeErr);
-          }
-        }
 
         const academicYear = await resolveAcademicYear();
-        const payment = await Payment.create({
-          studentId: student?._id,
-          stripeSessionId: session.id,
-          amount: session.amount_subtotal,
-          status: "paid",
-          receiptUrl,
-          description: "Registration Fee",
-          paymentType: "registration",
-          paidAt: new Date(),
-          academicYear,
-        });
-        if (student && !student.matricNumber) {
-          const matricNumber = await generateMatricNumber(
-            student.admissionYear || new Date().getFullYear(),
-            student.departmentCode || "SOD",
-          );
-          student.matricNumber = matricNumber;
-          student.paymentStatus = "paid";
-          await student.save();
-
-          // Send email with receipt and matric number (use Nodemailer or a service like SendGrid)
-          await mailer(
-            student.email,
-            "Welcome Aboard – Your Matric Number Is Here",
-            { matricNumber, user: student.firstName + " " + student.lastName },
-            "completed_registration",
-          );
-          // await sendReceipt(student.email, matricNumber, session.amount_total);
-          await mailer(
-            student.email,
-            "Your Payment Was Successful",
-            {
-              name: student.firstName + " " + student.lastName,
-              amount: (payment.amount / 100).toFixed(2),
-              ref: payment._id,
-              date: moment(payment.createdAt).format("DD MMM, YYYY"),
-            },
-            "receipt",
-          );
-
-          console.log(
-            `Matric number ${matricNumber} assigned to ${student.firstName}`,
-          );
+        if (!existingPayment) {
+          await Payment.create({
+            studentId: student?._id,
+            stripeSessionId: session.id,
+            amount: session.amount_subtotal,
+            status: "paid",
+            receiptUrl,
+            description: "Registration Fee",
+            paymentType: "registration",
+            paidAt: new Date(),
+            academicYear,
+          });
         }
-      } // Close the metadataType else block
+
+        const existingTransaction = await Transaction.findOne({ stripeSessionId: session.id });
+        if (!existingTransaction) {
+          const transaction = await createTransaction({
+            type: TransactionType.REGISTRATION,
+            amount: session.amount_subtotal,
+            method: PaymentMethod.STRIPE,
+            status: TransactionStatus.PENDING,
+            createdBy: student._id.toString(),
+            center: student.center?.toString(),
+            description: "Registration Fee",
+            stripeSessionId: session.id,
+            zelleReceiptUrl: receiptUrl,
+          });
+          await confirmTransaction(transaction._id.toString());
+        }
+
+        console.log(`Registration payment created and confirmed via Stripe`);
+        return res.status(200).json({ received: true });
+      }
     } else {
       res.status(200).json({ received: true });
     }

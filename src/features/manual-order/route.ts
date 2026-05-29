@@ -1,0 +1,27 @@
+import { Router } from "express";
+import authenticator from "../../middleware/authenticator";
+import coordinatorOnly from "../../middleware/coordinatorOnly";
+import adminOnly from "../../middleware/adminOnly";
+import { parser } from "../../middleware/file-handler";
+import {
+  confirmManualOrder,
+  createStripeManualOrder,
+  createZelleManualOrder,
+  getManualOrders,
+  uploadManualOrderReceipt,
+} from "./controller";
+
+const router = Router();
+
+router.post("/stripe", authenticator, coordinatorOnly, createStripeManualOrder);
+router.post("/zelle", authenticator, coordinatorOnly, createZelleManualOrder);
+router.get("/", authenticator, getManualOrders);
+router.patch("/:id/confirm", authenticator, adminOnly, confirmManualOrder);
+router.patch(
+  "/:id/receipt",
+  authenticator,
+  parser.single("receipt"),
+  uploadManualOrderReceipt,
+);
+
+export default router;

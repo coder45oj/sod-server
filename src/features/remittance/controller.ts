@@ -10,6 +10,8 @@ import Registration from "../registration/model";
 import { parser, fileUploader } from "../../middleware/file-handler";
 import Center from "../center/model";
 import mailer from "../../service/mailer";
+import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
+import { createTransaction, confirmTransaction, rejectTransaction } from "../transaction/service";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -152,6 +154,18 @@ export const createZelleRemittance = async (
       status: "pending_confirmation",
       description: remittanceDescription,
       academicYear,
+    });
+
+    // Create a transaction record
+    await createTransaction({
+      type: TransactionType.REMITTANCE,
+      amount,
+      method: PaymentMethod.ZELLE,
+      status: TransactionStatus.PENDING,
+      createdBy: coordinatorId ? coordinatorId.toString() : "",
+      center: centerId ? centerId.toString() : undefined,
+      description: remittanceDescription,
+      metadata: { remittanceId: remittance._id.toString() },
     });
 
     // Notify admin of new Zelle remittance (fire-and-forget)
@@ -314,6 +328,18 @@ export const confirmRemittance = async (
     remittance.confirmedAt = new Date();
     await remittance.save();
 
+    // Delegate to new transaction service if it exists
+    const transaction = await Transaction.findOne({
+      type: TransactionType.REMITTANCE,
+      $or: [
+        { "metadata.remittanceId": remittance._id.toString() },
+        { createdBy: remittance.coordinatorId, amount: remittance.amount, status: TransactionStatus.PENDING }
+      ]
+    });
+    if (transaction) {
+      await confirmTransaction(transaction._id.toString(), req.user?._id?.toString());
+    }
+
     response(res, 200, "Remittance confirmed successfully", remittance);
   } catch (error) {
     next(error);
@@ -420,6 +446,18 @@ export const rejectRemittance = async (
     remittance.status = "rejected";
     remittance.rejectedReason = reason || "Rejected by admin";
     await remittance.save();
+
+    // Delegate to new transaction service if it exists
+    const transaction = await Transaction.findOne({
+      type: TransactionType.REMITTANCE,
+      $or: [
+        { "metadata.remittanceId": remittance._id.toString() },
+        { createdBy: remittance.coordinatorId, amount: remittance.amount, status: TransactionStatus.PENDING }
+      ]
+    });
+    if (transaction) {
+      await rejectTransaction(transaction._id.toString(), reason || "Rejected by admin");
+    }
 
     response(res, 200, "Remittance rejected", remittance);
   } catch (error) {
