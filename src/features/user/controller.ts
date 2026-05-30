@@ -107,6 +107,7 @@ export const fetchAllUsers = async (
       "address",
       "center",
       "admissionYear",
+      "academicYear",
       "type",
     ]);
     const result = await paginateQuery(User, query, {
@@ -170,6 +171,7 @@ export const updateProfile = async (
       "matricNumber",
       "departmentCode",
       "admissionYear",
+      "academicYear",
     ];
     const COORDINATOR_ONLY_FIELDS = [
       "coordinatorAssignedAt",

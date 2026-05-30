@@ -9,6 +9,26 @@ import {
 import { serviceReturnType } from "../../types";
 import Registration from "../registration/model";
 
+const resolveAcademicYear = async () => {
+  try {
+    const now = new Date();
+    let win = await Registration.findOne({
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (!win) {
+      win = await Registration.findOne({}).sort({ createdAt: -1 }).lean();
+    }
+
+    return win ? (win as any).label : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const resolveAdmissionYear = async () => {
   try {
     const now = new Date();
@@ -35,8 +55,19 @@ export const createUser = async (
   userDetails: Partial<UserType>,
 ): Promise<serviceReturnType> => {
   try {
+    const userType =
+      userDetails.type === "coordinator" ||
+      userDetails.type === "admin" ||
+      userDetails.type === "super"
+        ? userDetails.type
+        : "user";
+
     const admissionYear =
       userDetails.admissionYear ?? (await resolveAdmissionYear());
+    const academicYear =
+      userType === "user"
+        ? (userDetails.academicYear ?? (await resolveAcademicYear()))
+        : undefined;
 
     const modelByType = {
       user: Student,
@@ -44,17 +75,12 @@ export const createUser = async (
       admin: Admin,
       super: SuperAdmin,
     } as const;
-    const userType =
-      userDetails.type === "coordinator" ||
-      userDetails.type === "admin" ||
-      userDetails.type === "super"
-        ? userDetails.type
-        : "user";
     const Model = modelByType[userType];
 
     const user = await Model.create({
       ...userDetails,
       admissionYear,
+      ...(academicYear ? { academicYear } : {}),
     });
     return { status: true, message: "User created", data: user as UserType };
   } catch (error: any) {

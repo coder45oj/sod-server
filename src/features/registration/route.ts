@@ -7,6 +7,7 @@ import {
 } from "./controller";
 import authenticator from "../../middleware/authenticator";
 import validateAdmin from "../../middleware/validateAdmin";
+import validateCoordinator from "../../middleware/validateCoordinator";
 import { registrationWindowValidator } from "./validator";
 import validator from "../../middleware/validator";
 
@@ -24,7 +25,7 @@ router.get("/window", getRegistrationWindow);
 router.get(
   "/window/all",
   authenticator,
-  validateAdmin,
+  validateCoordinator,
   getAllRegistrationWindows,
 );
 router.put(

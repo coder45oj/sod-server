@@ -34,6 +34,7 @@ export interface UserType extends Document {
   // Student specific root fields
   departmentCode?: string;
   admissionYear?: number;
+  academicYear?: string;
   matricNumber?: string;
   paymentStatus?: string;
   intakeFormStatus?: IntakeFormStatus;
@@ -100,10 +101,10 @@ const baseUserSchema: Schema = new Schema(
     loginLast: { type: Date },
     deactivated: { type: Boolean, required: true, default: false },
   },
-  { 
+  {
     timestamps: true,
     discriminatorKey: "type",
-  }
+  },
 );
 
 baseUserSchema.pre("save", function (next) {
@@ -118,11 +119,11 @@ baseUserSchema.index({ type: 1, deactivated: 1, center: 1, emailVerified: 1 });
 // The Base User Model
 export const User = model<UserType>("User", baseUserSchema);
 
-
 // ─── STUDENT SCHEMA (Discriminator: "user") ───────────────────────────────
 const studentSchema = new Schema({
   departmentCode: { type: String, default: "SOD" },
   admissionYear: Number,
+  academicYear: { type: String, index: true },
   matricNumber: { type: String, sparse: true },
   paymentStatus: {
     type: String,
@@ -203,7 +204,6 @@ studentSchema.index(
 
 export const Student = User.discriminator<UserType>("user", studentSchema);
 
-
 // ─── COORDINATOR SCHEMA (Discriminator: "coordinator") ────────────────────
 const coordinatorSchema = new Schema({
   address: { type: String },
@@ -215,8 +215,10 @@ const coordinatorSchema = new Schema({
   unassignedAt: { type: Date, default: null },
 });
 
-export const Coordinator = User.discriminator<UserType>("coordinator", coordinatorSchema);
-
+export const Coordinator = User.discriminator<UserType>(
+  "coordinator",
+  coordinatorSchema,
+);
 
 // ─── ADMIN SCHEMA (Discriminators: "admin" and "super") ────────────────────
 const adminSchema = new Schema({});
