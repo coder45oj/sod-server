@@ -11,8 +11,16 @@ import Center from "../center/model";
 import mailer from "../../service/mailer";
 import { User } from "../user/model";
 import { Settings } from "../settings/model";
-import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
-import { createTransaction, confirmTransaction, rejectTransaction } from "../transaction/service";
+import Transaction, {
+  TransactionType,
+  PaymentMethod,
+  TransactionStatus,
+} from "../transaction/model";
+import {
+  createTransaction,
+  confirmTransaction,
+  rejectTransaction,
+} from "../transaction/service";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -37,10 +45,9 @@ const normalizeOrder = async (order: ManualOrderType) => {
     .select("firstName lastName email")
     .lean();
 
-  const coordinatorName =
-    coordinatorDoc
-      ? `${coordinatorDoc.firstName || ""} ${coordinatorDoc.lastName || ""}`.trim()
-      : order.coordinatorName;
+  const coordinatorName = coordinatorDoc
+    ? `${coordinatorDoc.firstName || ""} ${coordinatorDoc.lastName || ""}`.trim()
+    : order.coordinatorName;
 
   return {
     ...order.toObject(),
@@ -152,8 +159,15 @@ const createOrderBase = async (
   if (!phone || !String(phone).trim()) {
     return response(res, 400, "Phone number is required");
   }
-  if (!zonalRegionalCoordinatorName || !String(zonalRegionalCoordinatorName).trim()) {
-    return response(res, 400, "SOD zonal/regional coordinator name is required");
+  if (
+    !zonalRegionalCoordinatorName ||
+    !String(zonalRegionalCoordinatorName).trim()
+  ) {
+    return response(
+      res,
+      400,
+      "SOD zonal/regional coordinator name is required",
+    );
   }
   if (!numericQuantity || numericQuantity < 1) {
     return response(res, 400, "Quantity must be at least 1");
@@ -228,9 +242,9 @@ export const createStripeManualOrder = async (
       },
       mode: "payment",
       success_url:
-        (process.env.BASEURL || "") + "/manual-order?success=true",
+        (process.env.BASEURL || "") + "/dashboard/manual-order?success=true",
       cancel_url:
-        (process.env.BASEURL || "") + "/manual-order?success=false",
+        (process.env.BASEURL || "") + "/dashboard/manual-order?success=false",
     });
 
     order.stripeSessionId = session.id;
@@ -254,7 +268,12 @@ export const createZelleManualOrder = async (
   next: NextFunction,
 ) => {
   try {
-    const result = await createOrderBase(req, res, "zelle", "pending_confirmation");
+    const result = await createOrderBase(
+      req,
+      res,
+      "zelle",
+      "pending_confirmation",
+    );
     if (!("order" in result)) return result;
 
     const { order } = result;
@@ -341,11 +360,18 @@ export const confirmManualOrder = async (
       type: TransactionType.MANUAL_ORDER,
       $or: [
         { "metadata.orderId": order._id.toString() },
-        { createdBy: order.coordinatorId, amount: order.amount, status: TransactionStatus.PENDING }
-      ]
+        {
+          createdBy: order.coordinatorId,
+          amount: order.amount,
+          status: TransactionStatus.PENDING,
+        },
+      ],
     });
     if (transaction) {
-      await confirmTransaction(transaction._id.toString(), req.user?._id?.toString());
+      await confirmTransaction(
+        transaction._id.toString(),
+        req.user?._id?.toString(),
+      );
     }
 
     await sendCoordinatorReceipt(order);
@@ -368,7 +394,10 @@ export const uploadManualOrderReceipt = async (
     if (!order) return response(res, 404, "Manual order not found");
 
     const isAdmin = req.user?.type === "admin" || req.user?.type === "super";
-    if (!isAdmin && order.coordinatorId.toString() !== req.user?._id?.toString()) {
+    if (
+      !isAdmin &&
+      order.coordinatorId.toString() !== req.user?._id?.toString()
+    ) {
       return response(
         res,
         403,
@@ -383,21 +412,26 @@ export const uploadManualOrderReceipt = async (
       return response(res, 400, upload.message || "Upload failed");
     }
 
-    const secureUrl = (upload.data as any)?.secure_url || (upload.data as any)?.url;
+    const secureUrl =
+      (upload.data as any)?.secure_url || (upload.data as any)?.url;
     order.receiptUrl = secureUrl;
     await order.save();
 
     const Transaction = mongoose.models.Transaction;
     if (Transaction) {
       await Transaction.findOneAndUpdate(
-        { 
+        {
           type: "manual_order",
           $or: [
             { "metadata.orderId": order._id.toString() },
-            { createdBy: order.coordinatorId, amount: order.amount, status: "pending" }
-          ]
+            {
+              createdBy: order.coordinatorId,
+              amount: order.amount,
+              status: "pending",
+            },
+          ],
         },
-        { zelleReceiptUrl: secureUrl }
+        { zelleReceiptUrl: secureUrl },
       );
     }
 
