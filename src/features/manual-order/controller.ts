@@ -10,11 +10,20 @@ import { fileUploader } from "../../middleware/file-handler";
 import Center from "../center/model";
 import mailer from "../../service/mailer";
 import { User } from "../user/model";
+import { Settings } from "../settings/model";
 import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
 import { createTransaction, confirmTransaction, rejectTransaction } from "../transaction/service";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
-const MANUAL_BOOK_UNIT_PRICE = 7500;
+
+const getManualOrderUnitPrice = async (): Promise<number> => {
+  try {
+    const settings = await Settings.findOne();
+    return settings?.manualOrderFee ?? 7500;
+  } catch {
+    return 7500;
+  }
+};
 
 const formatMoney = (amount: number) =>
   `$${(amount / 100).toLocaleString(undefined, {
@@ -164,7 +173,8 @@ const createOrderBase = async (
     return response(res, 404, "Center not found");
   }
 
-  const amount = numericQuantity * MANUAL_BOOK_UNIT_PRICE;
+  const unitPrice = await getManualOrderUnitPrice();
+  const amount = numericQuantity * unitPrice;
   const order = await ManualOrder.create({
     coordinatorId,
     coordinatorEmail: coordinatorDoc.email,
@@ -177,7 +187,7 @@ const createOrderBase = async (
     phone: String(phone).trim(),
     zonalRegionalCoordinatorName: String(zonalRegionalCoordinatorName).trim(),
     quantity: numericQuantity,
-    unitPrice: MANUAL_BOOK_UNIT_PRICE,
+    unitPrice,
     amount,
     mailingAddress: String(mailingAddress).trim(),
     concerns: typeof concerns === "string" ? concerns.trim() : "",
