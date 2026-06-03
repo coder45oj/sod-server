@@ -15,10 +15,10 @@ export const registrationWindowValidator = [
     .isISO8601()
     .withMessage("End date must be a valid date"),
 
-  body("label", "Label is required")
+  body("sessionId", "Session is required")
     .trim()
     .notEmpty()
-    .withMessage("Label is required")
-    .isString()
-    .withMessage("Label must be a string"),
+    .withMessage("Session is required")
+    .isMongoId()
+    .withMessage("Session must be a valid ID"),
 ];

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import Registration from "../features/registration/model";
+import { AcademicSession } from "../features/academic/session/model";
 import response from "../utilities/response";
 
 export const validateRegistrationOpen = async (
@@ -8,10 +9,15 @@ export const validateRegistrationOpen = async (
   next: NextFunction,
 ) => {
   try {
-    const registration = await Registration.findOne({}).sort({ createdAt: -1 });
+    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
+    if (!currentSession) {
+      return response(res, 403, "No active academic session configured");
+    }
+
+    const registration = await Registration.findOne({ sessionId: currentSession._id });
 
     if (!registration)
-      return response(res, 403, "Registration has not been configured");
+      return response(res, 403, "Registration has not been configured for the current session");
 
     const nowTime = Date.now();
     const startTime = registration.startDate.getTime();

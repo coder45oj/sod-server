@@ -21,12 +21,14 @@ export const resolveAcademicYear = async (): Promise<string | undefined> => {
       startDate: { $lte: now },
       endDate: { $gte: now },
     })
-      .sort({ createdAt: -1 })
-      .lean();
+      .populate("sessionId");
+
     if (!win) {
-      win = await Registration.findOne({}).sort({ createdAt: -1 }).lean();
+      win = await Registration.findOne({})
+        .sort({ createdAt: -1 })
+        .populate("sessionId");
     }
-    return (win as any)?.label;
+    return win?.label;
   } catch {
     return undefined;
   }

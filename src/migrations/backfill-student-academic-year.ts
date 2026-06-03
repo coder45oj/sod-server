@@ -8,13 +8,17 @@ const backfillStudentAcademicYear = async () => {
     await connectDB();
     console.log("Building academic year lookup from registration windows...");
 
-    const windows = await Registration.find({}).sort({ startDate: 1 }).lean();
+    const windows = await Registration.find({}).populate("sessionId").sort({ startDate: 1 }).lean();
 
     const academicYearByStartYear = new Map<number, string>();
-    windows.forEach((window) => {
+    windows.forEach((window: any) => {
+      // Derive label from populated session name or fall back to the stored label string
+      const sessionName = window.sessionId && typeof window.sessionId === "object"
+        ? (window.sessionId as any).name
+        : (window.label ?? "");
       academicYearByStartYear.set(
         new Date(window.startDate).getFullYear(),
-        window.label,
+        sessionName,
       );
     });
 

@@ -17,13 +17,15 @@ const resolveAcademicYear = async () => {
       endDate: { $gte: now },
     })
       .sort({ createdAt: -1 })
-      .lean();
+      .populate("sessionId");
 
     if (!win) {
-      win = await Registration.findOne({}).sort({ createdAt: -1 }).lean();
+      win = await Registration.findOne({})
+        .sort({ createdAt: -1 })
+        .populate("sessionId");
     }
 
-    return win ? (win as any).label : undefined;
+    return win?.label;
   } catch {
     return undefined;
   }
