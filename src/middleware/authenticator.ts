@@ -7,11 +7,18 @@ import { Req } from "../types";
 
 export default async (req: Req, res: Response, next: NextFunction) => {
   try {
-    if (req.headers && req.headers?.authorization) {
-      const token = req.headers.authorization.split(" ");
-      if (token.length !== 2 || token[0] !== "Bearer")
-        return response(res, 401, "Action cannot be completed");
-      const decoded = decodeJWT(token[1]);
+    let tokenStr = "";
+    if (req.headers && req.headers.authorization) {
+      const parts = req.headers.authorization.split(" ");
+      if (parts.length === 2 && parts[0] === "Bearer") {
+        tokenStr = parts[1];
+      }
+    } else if (req.query && req.query.token) {
+      tokenStr = req.query.token as string;
+    }
+
+    if (tokenStr) {
+      const decoded = decodeJWT(tokenStr);
 
       if (!decoded._id) return response(res, 401, "Invalid token");
       const user = await User.findById(decoded._id);
@@ -25,7 +32,7 @@ export default async (req: Req, res: Response, next: NextFunction) => {
       req.user = user;
       next();
     } else {
-      return response(res, 401, "Authorization header is missing");
+      return response(res, 401, "Authorization token is missing");
     }
   } catch (error) {
     next(error);

@@ -11,6 +11,7 @@ import remittanceRouter from "./features/remittance/route";
 import notificationRouter from "./features/notification/route";
 import manualOrderRouter from "./features/manual-order/route";
 import transactionRouter from "./features/transaction/route";
+import academicRouter from "./features/academic/route";
 
 const router = Router();
 
@@ -25,6 +26,7 @@ router.use("/remittance", remittanceRouter);
 router.use("/notification", notificationRouter);
 router.use("/manual-order", manualOrderRouter);
 router.use("/transaction", transactionRouter);
+router.use("/academic", academicRouter);
 
 export default router;
 
