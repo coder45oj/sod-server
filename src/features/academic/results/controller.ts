@@ -4,11 +4,20 @@ import response from "../../../utilities/response";
 import StudentResult, { ResultStatus } from "./model";
 import Subject from "../subjects/model";
 import { User } from "../../user/model";
-import { loadGradeRules, calculateGrade, calculateTotal, calculateAverage } from "../services/grade.service";
+import {
+  loadGradeRules,
+  calculateGrade,
+  calculateTotal,
+  calculateAverage,
+} from "../services/grade.service";
 import { NextFunction, Response } from "express";
 import * as XLSX from "xlsx";
 
-export const getResults = async (req: Req, res: Response, next: NextFunction) => {
+export const getResults = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const filter: any = {};
     if (req.query.studentId) filter.studentId = req.query.studentId;
@@ -40,7 +49,11 @@ export const getResults = async (req: Req, res: Response, next: NextFunction) =>
   }
 };
 
-export const getMyResults = async (req: Req, res: Response, next: NextFunction) => {
+export const getMyResults = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const results = await StudentResult.find({
       studentId: req.user?._id,
@@ -59,7 +72,11 @@ export const getMyResults = async (req: Req, res: Response, next: NextFunction) 
   }
 };
 
-export const createResult = async (req: Req, res: Response, next: NextFunction) => {
+export const createResult = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { studentId, sessionId, termId, subjects } = req.body;
     const centerId = req.body.centerId || req.user?.center;
@@ -98,7 +115,11 @@ export const createResult = async (req: Req, res: Response, next: NextFunction) 
   }
 };
 
-export const updateResult = async (req: Req, res: Response, next: NextFunction) => {
+export const updateResult = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const result = await StudentResult.findById(req.params.id);
     if (!result) return response(res, 404, "Result not found");
@@ -141,7 +162,11 @@ export const updateResult = async (req: Req, res: Response, next: NextFunction) 
   }
 };
 
-export const getResultById = async (req: Req, res: Response, next: NextFunction) => {
+export const getResultById = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const result = await StudentResult.findById(req.params.id)
       .populate("studentId", "firstName lastName matricNumber")
@@ -165,7 +190,11 @@ export const getResultById = async (req: Req, res: Response, next: NextFunction)
 
 import { generateReportCardPdf } from "../services/pdf.service";
 
-export const getResultPdf = async (req: Req, res: Response, next: NextFunction) => {
+export const getResultPdf = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const result = await StudentResult.findById(req.params.id)
       .populate("studentId", "firstName lastName matricNumber")
@@ -189,7 +218,9 @@ export const getResultPdf = async (req: Req, res: Response, next: NextFunction) 
     const payload = {
       schoolName: "School of Disciples",
       centerName: center?.name || "Unknown",
-      studentName: `${student?.firstName || ""} ${student?.lastName || ""}`.trim() || "Student",
+      studentName:
+        `${student?.firstName || ""} ${student?.lastName || ""}`.trim() ||
+        "Student",
       studentId: student?._id?.toString() || "Unknown",
       matricNumber: student?.matricNumber,
       academicSession: session?.name || "Unknown",
@@ -210,7 +241,7 @@ export const getResultPdf = async (req: Req, res: Response, next: NextFunction) 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename=ReportCard-${student?.matricNumber || student?._id?.toString() || "Result"}.pdf`
+      `attachment; filename=ReportCard-${student?.matricNumber || student?._id?.toString() || "Result"}.pdf`,
     );
     res.send(pdfBuffer);
   } catch (err) {
@@ -218,7 +249,11 @@ export const getResultPdf = async (req: Req, res: Response, next: NextFunction) 
   }
 };
 
-export const bulkUploadResults = async (req: Req, res: Response, next: NextFunction) => {
+export const bulkUploadResults = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     if (!req.file) return response(res, 400, "File is required");
 
@@ -244,9 +279,16 @@ export const bulkUploadResults = async (req: Req, res: Response, next: NextFunct
     const headers = Object.keys(data[0]);
 
     for (const header of headers) {
-      if (header !== "studentId" && header !== "matricNumber" && header !== "email") {
+      if (
+        header !== "studentId" &&
+        header !== "matricNumber" &&
+        header !== "email"
+      ) {
         const subject = await Subject.findOne({
-          $or: [{ code: header.toUpperCase() }, { name: { $regex: new RegExp(`^${header}$`, "i") } }],
+          $or: [
+            { code: header.toUpperCase() },
+            { name: { $regex: new RegExp(`^${header}$`, "i") } },
+          ],
         }).lean();
         if (subject) {
           subjectCodeMap.set(header, subject._id.toString());
@@ -256,7 +298,11 @@ export const bulkUploadResults = async (req: Req, res: Response, next: NextFunct
     }
 
     if (subjectCodeMap.size === 0) {
-      return response(res, 400, "No matching subjects found. Ensure subject headers match subject codes/names.");
+      return response(
+        res,
+        400,
+        "No matching subjects found. Ensure subject headers match subject codes/names.",
+      );
     }
 
     const results: any[] = [];
@@ -267,7 +313,10 @@ export const bulkUploadResults = async (req: Req, res: Response, next: NextFunct
       try {
         const studentId = row.studentId || row.matricNumber || row.email;
         if (!studentId) {
-          errors.push({ row: i + 1, error: "studentId/matricNumber/email is required" });
+          errors.push({
+            row: i + 1,
+            error: "studentId/matricNumber/email is required",
+          });
           continue;
         }
 
@@ -299,7 +348,11 @@ export const bulkUploadResults = async (req: Req, res: Response, next: NextFunct
         }
 
         if (subjects.length === 0) {
-          errors.push({ row: i + 1, studentId, error: "No valid scores found" });
+          errors.push({
+            row: i + 1,
+            studentId,
+            error: "No valid scores found",
+          });
           continue;
         }
 
@@ -349,20 +402,24 @@ export const bulkUploadResults = async (req: Req, res: Response, next: NextFunct
   }
 };
 
-export const getResultTemplate = async (req: Req, res: Response, next: NextFunction) => {
+export const getResultTemplate = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const subjects = await Subject.find().select("code name").lean();
 
     // Build header row: identity columns + one column per subject code
     const subjectHeaders = subjects.map((s) => s.code);
     const headerRow: Record<string, string | number> = {
-      matricNumber: "SOD/2024/001",
+      matricNumber: "2025SOD0001",
       ...Object.fromEntries(subjectHeaders.map((code) => [code, 0])),
     };
 
     // Create a second example row
     const exampleRow: Record<string, string | number> = {
-      matricNumber: "SOD/2024/002",
+      matricNumber: "2026SOD0002",
       ...Object.fromEntries(subjectHeaders.map((code) => [code, 0])),
     };
 
@@ -377,8 +434,14 @@ export const getResultTemplate = async (req: Req, res: Response, next: NextFunct
 
     // Add a guide sheet
     const guideData = [
-      { Column: "matricNumber", Description: "Student matric number (required)" },
-      { Column: "email", Description: "Alternative: use student email instead" },
+      {
+        Column: "matricNumber",
+        Description: "Student matric number (required)",
+      },
+      {
+        Column: "email",
+        Description: "Alternative: use student email instead",
+      },
       ...subjectHeaders.map((code) => ({
         Column: code,
         Description: `Score for ${subjects.find((s) => s.code === code)?.name ?? code} (0–100)`,
@@ -390,8 +453,14 @@ export const getResultTemplate = async (req: Req, res: Response, next: NextFunct
 
     const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
 
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", "attachment; filename=results-template.xlsx");
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=results-template.xlsx",
+    );
     res.send(buffer);
   } catch (err) {
     next(err);
