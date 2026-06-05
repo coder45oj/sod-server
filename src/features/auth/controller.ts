@@ -104,6 +104,39 @@ export const resetPassword = async (
   }
 };
 
+export const requestPasswordChange = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { oldPassword, password } = req.body;
+    const user = await User.findById(req.user?._id);
+    if (!user) return response(res, 404, "User does not exist");
+
+    const isPassword = bcrypt.compareSync(oldPassword, user.password);
+    if (!isPassword) return response(res, 401, "Invalid password");
+
+    const tokenResult = await createToken(user, "resetPassword");
+    if (!tokenResult.status) return response(res, 400, tokenResult.message);
+
+    await mailer(
+      user.email,
+      "Password Reset",
+      tokenResult.data,
+      "password_reset",
+    );
+
+    return response(
+      res,
+      200,
+      "A confirmation token has been sent to your mail",
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const changePassword = async (
   req: Req,
   res: Response,
@@ -145,7 +178,7 @@ export const login = async (
       return response(
         res,
         403,
-        "Your account has been deactivated, kindly contact the customer care to reactivate your account",
+        "Your account has been deactivated, kindly contact Admin to reactivate your account",
       );
     // if (user.type === "user")
     //   return response(
@@ -157,7 +190,9 @@ export const login = async (
     await User.findByIdAndUpdate(user._id, { status: "active" });
 
     const sanitizedUser = await User.findById(user._id).select("-password");
-    const userData = sanitizedUser ? shapeUserResponse(sanitizedUser.toObject()) : null;
+    const userData = sanitizedUser
+      ? shapeUserResponse(sanitizedUser.toObject())
+      : null;
     return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, {
       token,
       user: userData

@@ -11,8 +11,16 @@ import Registration from "../registration/model";
 import { parser, fileUploader } from "../../middleware/file-handler";
 import Center from "../center/model";
 import mailer from "../../service/mailer";
-import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
-import { createTransaction, confirmTransaction, rejectTransaction } from "../transaction/service";
+import Transaction, {
+  TransactionType,
+  PaymentMethod,
+  TransactionStatus,
+} from "../transaction/model";
+import {
+  createTransaction,
+  confirmTransaction,
+  rejectTransaction,
+} from "../transaction/service";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -190,7 +198,8 @@ export const createZelleRemittance = async (
             month: "long",
             day: "numeric",
           }),
-          dashboardUrl: (process.env.BASEURL || "") + "/dashboard/payments",
+          dashboardUrl:
+            (process.env.BASEURL || "") + "/dashboard/payments/approvals",
         },
         "zelle_remittance_notify",
       ).catch((err: any) =>
@@ -336,11 +345,18 @@ export const confirmRemittance = async (
       type: TransactionType.REMITTANCE,
       $or: [
         { "metadata.remittanceId": remittance._id.toString() },
-        { createdBy: remittance.coordinatorId, amount: remittance.amount, status: TransactionStatus.PENDING }
-      ]
+        {
+          createdBy: remittance.coordinatorId,
+          amount: remittance.amount,
+          status: TransactionStatus.PENDING,
+        },
+      ],
     });
     if (transaction) {
-      await confirmTransaction(transaction._id.toString(), req.user?._id?.toString());
+      await confirmTransaction(
+        transaction._id.toString(),
+        req.user?._id?.toString(),
+      );
     }
 
     response(res, 200, "Remittance confirmed successfully", remittance);
@@ -417,8 +433,13 @@ export const uploadRemittanceReceipt = async (
     const Transaction = mongoose.models.Transaction;
     if (Transaction) {
       await Transaction.findOneAndUpdate(
-        { createdBy: remittance.coordinatorId, amount: remittance.amount, status: "pending", type: "remittance" },
-        { zelleReceiptUrl: secureUrl }
+        {
+          createdBy: remittance.coordinatorId,
+          amount: remittance.amount,
+          status: "pending",
+          type: "remittance",
+        },
+        { zelleReceiptUrl: secureUrl },
       );
     }
 
@@ -463,11 +484,18 @@ export const rejectRemittance = async (
       type: TransactionType.REMITTANCE,
       $or: [
         { "metadata.remittanceId": remittance._id.toString() },
-        { createdBy: remittance.coordinatorId, amount: remittance.amount, status: TransactionStatus.PENDING }
-      ]
+        {
+          createdBy: remittance.coordinatorId,
+          amount: remittance.amount,
+          status: TransactionStatus.PENDING,
+        },
+      ],
     });
     if (transaction) {
-      await rejectTransaction(transaction._id.toString(), reason || "Rejected by admin");
+      await rejectTransaction(
+        transaction._id.toString(),
+        reason || "Rejected by admin",
+      );
     }
 
     response(res, 200, "Remittance rejected", remittance);

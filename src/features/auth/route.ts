@@ -8,6 +8,7 @@ import {
   login,
   logout,
   changePassword,
+  requestPasswordChange,
 } from "./controller";
 import authenticator from "../../middleware/authenticator";
 import { userValidator, passwordValidator } from "../user/validator";
@@ -28,6 +29,13 @@ router.post("/verify-Email", verifyEmail);
 router.post("/accept-invite/:token", acceptInvite);
 router.post("/request-token", requestResendPassword);
 router.post("/reset-password", passwordValidator, validator, resetPassword);
+router.post(
+  "/request-password-change",
+  authenticator,
+  passwordValidator,
+  validator,
+  requestPasswordChange,
+);
 router.post(
   "/change-password",
   authenticator,
