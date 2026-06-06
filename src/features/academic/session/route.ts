@@ -4,15 +4,15 @@ import {
   createSession,
   updateSession,
   deleteSession,
-  getTerms,
-  createTerm,
-  updateTerm,
-  deleteTerm,
+  getYears,
+  createYear,
+  updateYear,
+  deleteYear,
 } from "./controller";
 import authenticator from "../../../middleware/authenticator";
 import adminOnly from "../../../middleware/adminOnly";
 import validateCoordinator from "../../../middleware/validateCoordinator";
-import { createSessionValidator, createTermValidator } from "./validator";
+import { createSessionValidator, createYearValidator } from "./validator";
 import validator from "../../../middleware/validator";
 
 const router = express.Router();
@@ -28,13 +28,13 @@ router
   .delete(authenticator, adminOnly, deleteSession);
 
 router
-  .route("/terms")
-  .get(authenticator, validateCoordinator, getTerms)
-  .post(authenticator, adminOnly, createTermValidator, validator, createTerm);
+  .route("/years")
+  .get(authenticator, validateCoordinator, getYears)
+  .post(authenticator, adminOnly, createYearValidator, validator, createYear);
 
 router
-  .route("/terms/:id")
-  .patch(authenticator, adminOnly, updateTerm)
-  .delete(authenticator, adminOnly, deleteTerm);
+  .route("/years/:id")
+  .patch(authenticator, adminOnly, updateYear)
+  .delete(authenticator, adminOnly, deleteYear);
 
 export default router;

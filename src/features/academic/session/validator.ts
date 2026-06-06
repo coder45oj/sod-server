@@ -10,11 +10,12 @@ export const updateSessionValidator = [
   param("id").isMongoId().withMessage("Invalid session ID"),
 ];
 
-export const createTermValidator = [
+export const createYearValidator = [
   body("sessionId").isMongoId().withMessage("Valid session ID is required"),
-  body("name").notEmpty().withMessage("Term name is required"),
+  body("name").notEmpty().withMessage("Year name is required"),
+  body("number").isInt({ min: 1, max: 10 }).withMessage("Year number must be between 1 and 10"),
 ];
 
-export const updateTermValidator = [
-  param("id").isMongoId().withMessage("Invalid term ID"),
+export const updateYearValidator = [
+  param("id").isMongoId().withMessage("Invalid year ID"),
 ];

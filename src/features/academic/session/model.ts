@@ -22,22 +22,24 @@ const AcademicSessionSchema = new Schema<AcademicSessionDocument>(
 export const AcademicSession: Model<AcademicSessionDocument> =
   mongoose.model<AcademicSessionDocument>("AcademicSession", AcademicSessionSchema);
 
-export interface AcademicTermType {
+export interface AcademicYearType {
   sessionId: mongoose.Types.ObjectId;
   name: string;
+  number: number;
   isCurrent: boolean;
 }
 
-export interface AcademicTermDocument extends Document, AcademicTermType {}
+export interface AcademicYearDocument extends Document, AcademicYearType {}
 
-const AcademicTermSchema = new Schema<AcademicTermDocument>(
+const AcademicYearSchema = new Schema<AcademicYearDocument>(
   {
     sessionId: { type: Schema.Types.ObjectId, ref: "AcademicSession", required: true },
     name: { type: String, required: true },
+    number: { type: Number, required: true },
     isCurrent: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 
-export const AcademicTerm: Model<AcademicTermDocument> =
-  mongoose.model<AcademicTermDocument>("AcademicTerm", AcademicTermSchema);
+export const AcademicYear: Model<AcademicYearDocument> =
+  mongoose.model<AcademicYearDocument>("AcademicYear", AcademicYearSchema);

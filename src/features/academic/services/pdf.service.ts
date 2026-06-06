@@ -8,8 +8,7 @@ export interface ReportCardPayload {
   studentId: string;
   matricNumber?: string;
   academicSession: string;
-  term: string;
-  subjects: { name: string; score: number; grade: string; remark?: string }[];
+  years: { name: string; score: number; grade?: string; remark?: string }[];
   totalScore: number;
   average: number;
   position?: string;
@@ -30,7 +29,7 @@ const TABLE_X = MARGIN;
 
 const COLUMNS: Column[] = [
   { label: "#", width: 30, align: "center" },
-  { label: "Subject", width: 200, align: "left" },
+  { label: "Year", width: 200, align: "left" },
   { label: "Score", width: 70, align: "center" },
   { label: "Grade", width: 70, align: "center" },
   { label: "Remark", width: 115, align: "left" },
@@ -175,13 +174,6 @@ export const generateReportCardPdf = (
       width: 150,
     });
 
-  document
-    .font("Helvetica")
-    .text("Term:", rightColX, infoY + 18, { width: 40 });
-  document
-    .font("Helvetica-Bold")
-    .text(payload.term, rightColX + 35, infoY + 18, { width: 150 });
-
   // ── Results Table ──────────────────────────────────────
   const tableTop = infoY + 55;
   document
@@ -192,13 +184,13 @@ export const generateReportCardPdf = (
 
   let rowY = drawTableHeader(document, tableTop + 18);
 
-  payload.subjects.forEach((subject, index) => {
+  payload.years.forEach((year, index) => {
     rowY = drawTableRow(document, rowY, [
       `${index + 1}`,
-      capitalize(subject.name),
-      `${subject.score}`,
-      subject.grade,
-      subject.remark || "",
+      capitalize(year.name),
+      `${year.score}`,
+      year.grade || "—",
+      year.remark || "",
     ]);
   });
 

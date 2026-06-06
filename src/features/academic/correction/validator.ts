@@ -2,7 +2,7 @@ import { body, param } from "express-validator";
 
 export const createCorrectionValidator = [
   body("resultId").isMongoId().withMessage("Valid result ID is required"),
-  body("subjectId").isMongoId().withMessage("Valid subject ID is required"),
+  body("yearId").isMongoId().withMessage("Valid year ID is required"),
   body("requestedScore")
     .isFloat({ min: 0, max: 100 })
     .withMessage("Requested score must be between 0 and 100"),

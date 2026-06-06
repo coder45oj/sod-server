@@ -9,7 +9,7 @@ export enum CorrectionStatus {
 export interface ResultCorrectionType {
   resultId: mongoose.Types.ObjectId;
   studentId: mongoose.Types.ObjectId;
-  subjectId: mongoose.Types.ObjectId;
+  yearId: mongoose.Types.ObjectId;
   requestedScore: number;
   currentScore: number;
   reason: string;
@@ -25,7 +25,7 @@ const ResultCorrectionSchema = new Schema<ResultCorrectionDocument>(
   {
     resultId: { type: Schema.Types.ObjectId, ref: "StudentResult", required: true },
     studentId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    subjectId: { type: Schema.Types.ObjectId, ref: "Subject", required: true },
+    yearId: { type: Schema.Types.ObjectId, ref: "AcademicYear", required: true },
     requestedScore: { type: Number, required: true, min: 0, max: 100 },
     currentScore: { type: Number, required: true },
     reason: { type: String, required: true },

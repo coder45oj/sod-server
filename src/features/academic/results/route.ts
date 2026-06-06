@@ -4,13 +4,13 @@ import {
   getMyResults,
   createResult,
   updateResult,
+  publishResults,
   getResultById,
   bulkUploadResults,
   getResultPdf,
   getResultTemplate,
 } from "./controller";
 import authenticator from "../../../middleware/authenticator";
-import adminOnly from "../../../middleware/adminOnly";
 import coordinatorOnly from "../../../middleware/coordinatorOnly";
 import validateCoordinator from "../../../middleware/validateCoordinator";
 import { createResultValidator, updateResultValidator } from "./validator";
@@ -35,6 +35,8 @@ router.post(
 );
 
 router.get("/template", authenticator, getResultTemplate);
+
+router.post("/publish", authenticator, coordinatorOnly, publishResults);
 
 router.get("/:id/pdf", authenticator, getResultPdf);
 

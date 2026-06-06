@@ -1,6 +1,6 @@
 import { Req } from "../../../types";
 import response from "../../../utilities/response";
-import { AcademicSession, AcademicTerm } from "./model";
+import { AcademicSession, AcademicYear } from "./model";
 import { NextFunction, Response } from "express";
 
 export const getSessions = async (req: Req, res: Response, next: NextFunction) => {
@@ -19,12 +19,14 @@ export const createSession = async (req: Req, res: Response, next: NextFunction)
       await AcademicSession.updateMany({}, { isCurrent: false });
     }
     const session = await AcademicSession.create({ name, startYear, endYear, isCurrent });
-    
-    // Automatically add default terms: First Semester and Second Semester
-    await AcademicTerm.create([
-      { sessionId: session._id, name: "First Semester", isCurrent: true },
-      { sessionId: session._id, name: "Second Semester", isCurrent: false },
-    ]);
+
+    const years = Array.from({ length: 10 }, (_, i) => ({
+      sessionId: session._id,
+      name: `Year ${i + 1}`,
+      number: i + 1,
+      isCurrent: i === 0,
+    }));
+    await AcademicYear.create(years);
 
     response(res, 201, "Session created", session);
   } catch (err) {
@@ -60,56 +62,56 @@ export const deleteSession = async (req: Req, res: Response, next: NextFunction)
   }
 };
 
-export const getTerms = async (req: Req, res: Response, next: NextFunction) => {
+export const getYears = async (req: Req, res: Response, next: NextFunction) => {
   try {
     const filter: any = {};
     if (req.query.sessionId) filter.sessionId = req.query.sessionId;
-    const terms = await AcademicTerm.find(filter)
+    const years = await AcademicYear.find(filter)
       .populate("sessionId", "name")
-      .sort({ createdAt: 1 })
+      .sort({ number: 1 })
       .lean();
-    response(res, 200, "Terms fetched", terms);
+    response(res, 200, "Years fetched", years);
   } catch (err) {
     next(err);
   }
 };
 
-export const createTerm = async (req: Req, res: Response, next: NextFunction) => {
+export const createYear = async (req: Req, res: Response, next: NextFunction) => {
   try {
-    const { sessionId, name, isCurrent } = req.body;
+    const { sessionId, name, number, isCurrent } = req.body;
     if (isCurrent) {
-      await AcademicTerm.updateMany({}, { isCurrent: false });
+      await AcademicYear.updateMany({}, { isCurrent: false });
     }
-    const term = await AcademicTerm.create({ sessionId, name, isCurrent });
-    response(res, 201, "Term created", term);
+    const year = await AcademicYear.create({ sessionId, name, number, isCurrent });
+    response(res, 201, "Year created", year);
   } catch (err) {
     next(err);
   }
 };
 
-export const updateTerm = async (req: Req, res: Response, next: NextFunction) => {
+export const updateYear = async (req: Req, res: Response, next: NextFunction) => {
   try {
-    const { name, isCurrent } = req.body;
+    const { name, number, isCurrent } = req.body;
     if (isCurrent) {
-      await AcademicTerm.updateMany({}, { isCurrent: false });
+      await AcademicYear.updateMany({}, { isCurrent: false });
     }
-    const updated = await AcademicTerm.findByIdAndUpdate(
+    const updated = await AcademicYear.findByIdAndUpdate(
       req.params.id,
-      { name, isCurrent },
+      { name, number, isCurrent },
       { new: true },
     );
-    if (!updated) return response(res, 404, "Term not found");
-    response(res, 200, "Term updated", updated);
+    if (!updated) return response(res, 404, "Year not found");
+    response(res, 200, "Year updated", updated);
   } catch (err) {
     next(err);
   }
 };
 
-export const deleteTerm = async (req: Req, res: Response, next: NextFunction) => {
+export const deleteYear = async (req: Req, res: Response, next: NextFunction) => {
   try {
-    const deleted = await AcademicTerm.findByIdAndDelete(req.params.id);
-    if (!deleted) return response(res, 404, "Term not found");
-    response(res, 200, "Term deleted");
+    const deleted = await AcademicYear.findByIdAndDelete(req.params.id);
+    if (!deleted) return response(res, 404, "Year not found");
+    response(res, 200, "Year deleted");
   } catch (err) {
     next(err);
   }

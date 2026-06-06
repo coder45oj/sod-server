@@ -1,7 +1,7 @@
 import express from "express";
 import {
   getStudentPerformanceChart,
-  getSubjectPerformanceAnalytics,
+  getYearPerformanceAnalytics,
   getSystemAnalytics,
 } from "./controller";
 import authenticator from "../../../middleware/authenticator";
@@ -11,7 +11,7 @@ import validateCoordinator from "../../../middleware/validateCoordinator";
 const router = express.Router();
 
 router.get("/student/:studentId", authenticator, getStudentPerformanceChart);
-router.get("/subjects", authenticator, validateCoordinator, getSubjectPerformanceAnalytics);
+router.get("/years", authenticator, validateCoordinator, getYearPerformanceAnalytics);
 router.get("/system", authenticator, adminOnly, getSystemAnalytics);
 
 export default router;

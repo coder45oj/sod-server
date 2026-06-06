@@ -1,6 +1,14 @@
-import { Types } from "mongoose";
 import StudentResult, { ResultStatus } from "../results/model";
-import Subject from "../subjects/model";
+import { AcademicYear } from "../session/model";
+
+interface YearAnalysis {
+  yearName: string;
+  yearNumber: number;
+  averageScore: number;
+  totalStudents: number;
+  highestScore: number;
+  lowestScore: number;
+}
 
 interface CenterReport {
   totalStudents: number;
@@ -10,7 +18,7 @@ interface CenterReport {
   averageScore: number;
   bestStudent: any;
   lowestStudent: any;
-  subjectAnalyses: any[];
+  yearAnalyses: YearAnalysis[];
 }
 
 interface GlobalReport {
@@ -23,13 +31,11 @@ interface GlobalReport {
 export const buildCenterReport = async (
   centerId: string,
   sessionId: string,
-  termId: string,
 ): Promise<CenterReport> => {
   const results = await StudentResult.find({
     centerId,
     sessionId,
-    termId,
-    status: { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] },
+    status: ResultStatus.PUBLISHED,
   })
     .populate("studentId", "firstName lastName matricNumber")
     .lean();
@@ -54,40 +60,39 @@ export const buildCenterReport = async (
   const bestStudent = sorted[0] || null;
   const lowestStudent = sorted[sorted.length - 1] || null;
 
-  const subjectIds = [
-    ...new Set(results.flatMap((r) => r.subjects.map((s) => s.subjectId.toString()))),
+  const yearIds = [
+    ...new Set(results.flatMap((r) => r.yearScores.map((ys) => ys.yearId.toString()))),
   ];
-  const subjects = await Subject.find({ _id: { $in: subjectIds } })
-    .select("name code")
+  const years = await AcademicYear.find({ _id: { $in: yearIds } })
+    .select("name number")
     .lean();
-  const subjectMap = new Map(subjects.map((s) => [s._id.toString(), s]));
+  const yearMap = new Map(years.map((y) => [y._id.toString(), y]));
 
-  const subjectScoreMap = new Map<string, number[]>();
+  const yearScoreMap = new Map<string, number[]>();
   for (const result of results) {
-    for (const sub of result.subjects) {
-      const key = sub.subjectId.toString();
-      if (!subjectScoreMap.has(key)) subjectScoreMap.set(key, []);
-      subjectScoreMap.get(key)!.push(sub.score);
+    for (const ys of result.yearScores) {
+      const key = ys.yearId.toString();
+      if (!yearScoreMap.has(key)) yearScoreMap.set(key, []);
+      yearScoreMap.get(key)!.push(ys.score);
     }
   }
 
-  const subjectAnalyses = Array.from(subjectScoreMap.entries()).map(
-    ([id, scores]) => {
-      const sub = subjectMap.get(id);
+  const yearAnalyses: YearAnalysis[] = Array.from(yearScoreMap.entries())
+    .map(([id, scores]) => {
+      const year = yearMap.get(id);
       const avg = Number(
         (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2),
       );
       return {
-        subjectId: id,
-        subjectName: sub?.name || "Unknown",
-        subjectCode: sub?.code || "",
+        yearName: year?.name || "Unknown",
+        yearNumber: year?.number || 0,
         averageScore: avg,
         totalStudents: scores.length,
         highestScore: Math.max(...scores),
         lowestScore: Math.min(...scores),
       };
-    },
-  );
+    })
+    .sort((a, b) => a.yearNumber - b.yearNumber);
 
   return {
     totalStudents,
@@ -99,19 +104,17 @@ export const buildCenterReport = async (
     averageScore,
     bestStudent,
     lowestStudent,
-    subjectAnalyses,
+    yearAnalyses,
   };
 };
 
 export const buildGlobalReport = async (
   sessionId: string,
-  termId?: string,
 ): Promise<GlobalReport> => {
   const filter: any = {
     sessionId,
-    status: { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] },
+    status: ResultStatus.PUBLISHED,
   };
-  if (termId) filter.termId = termId;
 
   const results = await StudentResult.find(filter)
     .populate("studentId", "firstName lastName matricNumber center")

@@ -2,14 +2,8 @@ import mongoose from "mongoose";
 import { Req } from "../../../types";
 import response from "../../../utilities/response";
 import StudentResult, { ResultStatus } from "./model";
-import Subject from "../subjects/model";
 import { User } from "../../user/model";
-import {
-  loadGradeRules,
-  calculateGrade,
-  calculateTotal,
-  calculateAverage,
-} from "../services/grade.service";
+import { AcademicYear } from "../session/model";
 import { NextFunction, Response } from "express";
 import * as XLSX from "xlsx";
 
@@ -22,7 +16,7 @@ export const getResults = async (
     const filter: any = {};
     if (req.query.studentId) filter.studentId = req.query.studentId;
     if (req.query.sessionId) filter.sessionId = req.query.sessionId;
-    if (req.query.termId) filter.termId = req.query.termId;
+    if (req.query.yearId) filter["yearScores.yearId"] = req.query.yearId;
     if (req.query.centerId) filter.centerId = req.query.centerId;
     if (req.query.status) filter.status = req.query.status;
 
@@ -31,15 +25,14 @@ export const getResults = async (
     }
     if (req.user?.type === "student") {
       filter.studentId = req.user._id;
-      filter.status = { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] };
+      filter.status = ResultStatus.PUBLISHED;
     }
 
     const results = await StudentResult.find(filter)
       .populate("studentId", "firstName lastName matricNumber")
       .populate("centerId", "name")
       .populate("sessionId", "name")
-      .populate("termId", "name")
-      .populate("subjects.subjectId", "name code creditUnit")
+      .populate("yearScores.yearId", "name number")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -57,12 +50,11 @@ export const getMyResults = async (
   try {
     const results = await StudentResult.find({
       studentId: req.user?._id,
-      status: { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] },
+      status: ResultStatus.PUBLISHED,
     })
       .populate("centerId", "name")
       .populate("sessionId", "name")
-      .populate("termId", "name")
-      .populate("subjects.subjectId", "name code creditUnit")
+      .populate("yearScores.yearId", "name number")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -78,25 +70,20 @@ export const createResult = async (
   next: NextFunction,
 ) => {
   try {
-    const { studentId, sessionId, termId, subjects } = req.body;
+    const { studentId, sessionId, yearScores } = req.body;
     const centerId = req.body.centerId || req.user?.center;
-    const gradeRules = await loadGradeRules();
 
-    const processedSubjects = subjects.map((s: any) => {
-      const { grade, remark } = calculateGrade(s.score, gradeRules);
-      return { subjectId: s.subjectId, score: s.score, grade, remark };
-    });
-
-    const scores = processedSubjects.map((s: any) => s.score);
-    const totalScore = calculateTotal(scores);
-    const average = calculateAverage(scores);
+    const scores = yearScores.map((s: any) => s.score);
+    const totalScore = scores.reduce((a: number, b: number) => a + b, 0);
+    const average = scores.length
+      ? Number((totalScore / scores.length).toFixed(2))
+      : 0;
 
     const result = await StudentResult.create({
       studentId,
       centerId,
       sessionId,
-      termId,
-      subjects: processedSubjects,
+      yearScores,
       totalScore,
       average,
       status: ResultStatus.DRAFT,
@@ -106,8 +93,7 @@ export const createResult = async (
       .populate("studentId", "firstName lastName matricNumber")
       .populate("centerId", "name")
       .populate("sessionId", "name")
-      .populate("termId", "name")
-      .populate("subjects.subjectId", "name code creditUnit");
+      .populate("yearScores.yearId", "name number");
 
     response(res, 201, "Result created", populated);
   } catch (err) {
@@ -128,24 +114,19 @@ export const updateResult = async (
       return response(res, 400, "Only draft results can be edited");
     }
 
-    if (req.body.subjects) {
-      const gradeRules = await loadGradeRules();
-      const processedSubjects = req.body.subjects.map((s: any) => {
-        const { grade, remark } = calculateGrade(s.score, gradeRules);
-        return { subjectId: s.subjectId, score: s.score, grade, remark };
-      });
+    if (req.body.yearScores) {
+      const scores = req.body.yearScores.map((s: any) => s.score);
+      const totalScore = scores.reduce((a: number, b: number) => a + b, 0);
+      const average = scores.length
+        ? Number((totalScore / scores.length).toFixed(2))
+        : 0;
 
-      const scores = processedSubjects.map((s: any) => s.score);
-      const totalScore = calculateTotal(scores);
-      const average = calculateAverage(scores);
-
-      result.subjects = processedSubjects as any;
+      result.yearScores = req.body.yearScores as any;
       result.totalScore = totalScore;
       result.average = average;
     }
 
     if (req.body.sessionId) result.sessionId = req.body.sessionId;
-    if (req.body.termId) result.termId = req.body.termId;
 
     await result.save();
 
@@ -153,10 +134,29 @@ export const updateResult = async (
       .populate("studentId", "firstName lastName matricNumber")
       .populate("centerId", "name")
       .populate("sessionId", "name")
-      .populate("termId", "name")
-      .populate("subjects.subjectId", "name code creditUnit");
+      .populate("yearScores.yearId", "name number");
 
     response(res, 200, "Result updated", populated);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const publishResults = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { sessionId } = req.body;
+    const centerId = req.body.centerId || req.user?.center;
+
+    const result = await StudentResult.updateMany(
+      { centerId, sessionId, status: ResultStatus.DRAFT },
+      { $set: { status: ResultStatus.PUBLISHED, publishedAt: new Date() } },
+    );
+
+    response(res, 200, `Published ${result.modifiedCount} results`);
   } catch (err) {
     next(err);
   }
@@ -172,8 +172,7 @@ export const getResultById = async (
       .populate("studentId", "firstName lastName matricNumber")
       .populate("centerId", "name")
       .populate("sessionId", "name")
-      .populate("termId", "name")
-      .populate("subjects.subjectId", "name code creditUnit")
+      .populate("yearScores.yearId", "name number")
       .lean();
 
     if (!result) return response(res, 404, "Result not found");
@@ -200,8 +199,7 @@ export const getResultPdf = async (
       .populate("studentId", "firstName lastName matricNumber")
       .populate("centerId", "name")
       .populate("sessionId", "name")
-      .populate("termId", "name")
-      .populate("subjects.subjectId", "name code creditUnit")
+      .populate("yearScores.yearId", "name number")
       .lean();
 
     if (!result) return response(res, 404, "Result not found");
@@ -213,7 +211,6 @@ export const getResultPdf = async (
     const student = result.studentId as any;
     const center = result.centerId as any;
     const session = result.sessionId as any;
-    const term = result.termId as any;
 
     const payload = {
       schoolName: "School of Disciples",
@@ -224,12 +221,11 @@ export const getResultPdf = async (
       studentId: student?._id?.toString() || "Unknown",
       matricNumber: student?.matricNumber,
       academicSession: session?.name || "Unknown",
-      term: term?.name || "Unknown",
-      subjects: result.subjects.map((sub: any) => ({
-        name: sub.subjectId?.name || "Unknown",
-        score: sub.score,
-        grade: sub.grade,
-        remark: sub.remark,
+      years: result.yearScores.map((ys: any) => ({
+        name: ys.yearId?.name || "Unknown",
+        score: ys.score,
+        grade: ys.grade,
+        remark: ys.remark,
       })),
       totalScore: result.totalScore,
       average: result.average,
@@ -265,17 +261,23 @@ export const bulkUploadResults = async (
       return response(res, 400, "File is empty");
     }
 
-    const gradeRules = await loadGradeRules();
     const centerId = req.body.centerId || req.user?.center;
     const sessionId = req.body.sessionId;
-    const termId = req.body.termId;
 
-    if (!sessionId || !termId) {
-      return response(res, 400, "sessionId and termId are required");
+    if (!sessionId) {
+      return response(res, 400, "sessionId is required");
     }
 
-    const subjectCodeMap = new Map<string, string>();
-    const subjectNameMap = new Map<string, string>();
+    const years = await AcademicYear.find({ sessionId })
+      .select("name number")
+      .sort({ number: 1 })
+      .lean();
+
+    if (years.length === 0) {
+      return response(res, 400, "No years found for this session");
+    }
+
+    const yearColumnMap = new Map<string, string>();
     const headers = Object.keys(data[0]);
 
     for (const header of headers) {
@@ -284,24 +286,21 @@ export const bulkUploadResults = async (
         header !== "matricNumber" &&
         header !== "email"
       ) {
-        const subject = await Subject.findOne({
-          $or: [
-            { code: header.toUpperCase() },
-            { name: { $regex: new RegExp(`^${header}$`, "i") } },
-          ],
-        }).lean();
-        if (subject) {
-          subjectCodeMap.set(header, subject._id.toString());
-          subjectNameMap.set(header, subject.name);
+        const yearKey = header.toLowerCase().replace(/\s+/g, "");
+        const year = years.find(
+          (y) => y.name.toLowerCase().replace(/\s+/g, "") === yearKey,
+        );
+        if (year) {
+          yearColumnMap.set(header, year._id.toString());
         }
       }
     }
 
-    if (subjectCodeMap.size === 0) {
+    if (yearColumnMap.size === 0) {
       return response(
         res,
         400,
-        "No matching subjects found. Ensure subject headers match subject codes/names.",
+        "No matching year columns found. Ensure headers match year names (e.g., year1, Year 1).",
       );
     }
 
@@ -339,15 +338,14 @@ export const bulkUploadResults = async (
           continue;
         }
 
-        const subjects: any[] = [];
-        for (const [header, subId] of subjectCodeMap) {
+        const yearScores: any[] = [];
+        for (const [header, yearId] of yearColumnMap) {
           const score = Number(row[header]);
           if (isNaN(score)) continue;
-          const { grade, remark } = calculateGrade(score, gradeRules);
-          subjects.push({ subjectId: subId, score, grade, remark });
+          yearScores.push({ yearId, score });
         }
 
-        if (subjects.length === 0) {
+        if (yearScores.length === 0) {
           errors.push({
             row: i + 1,
             studentId,
@@ -356,18 +354,28 @@ export const bulkUploadResults = async (
           continue;
         }
 
-        const scores = subjects.map((s) => s.score);
-        const totalScore = calculateTotal(scores);
-        const average = calculateAverage(scores);
+        const scores = yearScores.map((s) => s.score);
+        const totalScore = scores.reduce((a: number, b: number) => a + b, 0);
+        const average = scores.length
+          ? Number((totalScore / scores.length).toFixed(2))
+          : 0;
 
         const existing = await StudentResult.findOne({
           studentId: student._id,
           sessionId,
-          termId,
         });
 
         if (existing) {
-          existing.subjects = subjects as any;
+          for (const ys of yearScores) {
+            const idx = existing.yearScores.findIndex(
+              (e) => e.yearId.toString() === ys.yearId,
+            );
+            if (idx >= 0) {
+              existing.yearScores[idx].score = ys.score;
+            } else {
+              existing.yearScores.push(ys);
+            }
+          }
           existing.totalScore = totalScore;
           existing.average = average;
           existing.status = ResultStatus.DRAFT;
@@ -378,8 +386,7 @@ export const bulkUploadResults = async (
             studentId: student._id,
             centerId,
             sessionId,
-            termId,
-            subjects,
+            yearScores,
             totalScore,
             average,
             status: ResultStatus.DRAFT,
@@ -408,31 +415,26 @@ export const getResultTemplate = async (
   next: NextFunction,
 ) => {
   try {
-    const subjects = await Subject.find().select("code name").lean();
+    const yearHeaders = Array.from({ length: 10 }, (_, i) => `year${i + 1}`);
 
-    // Build header row: identity columns + one column per subject code
-    const subjectHeaders = subjects.map((s) => s.code);
     const headerRow: Record<string, string | number> = {
-      matricNumber: "2025SOD0001",
-      ...Object.fromEntries(subjectHeaders.map((code) => [code, 0])),
+      matricNumber: "2026SOD0001",
+      ...Object.fromEntries(yearHeaders.map((h) => [h, 0])),
     };
 
-    // Create a second example row
     const exampleRow: Record<string, string | number> = {
       matricNumber: "2026SOD0002",
-      ...Object.fromEntries(subjectHeaders.map((code) => [code, 0])),
+      ...Object.fromEntries(yearHeaders.map((h) => [h, 0])),
     };
 
     const worksheet = XLSX.utils.json_to_sheet([headerRow, exampleRow]);
 
-    // Style the first row as a guide row (set column widths)
-    const colWidths = [{ wch: 20 }, ...subjectHeaders.map(() => ({ wch: 12 }))];
+    const colWidths = [{ wch: 20 }, ...yearHeaders.map(() => ({ wch: 12 }))];
     worksheet["!cols"] = colWidths;
 
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Results");
 
-    // Add a guide sheet
     const guideData = [
       {
         Column: "matricNumber",
@@ -442,9 +444,9 @@ export const getResultTemplate = async (
         Column: "email",
         Description: "Alternative: use student email instead",
       },
-      ...subjectHeaders.map((code) => ({
-        Column: code,
-        Description: `Score for ${subjects.find((s) => s.code === code)?.name ?? code} (0–100)`,
+      ...yearHeaders.map((h, i) => ({
+        Column: h,
+        Description: `Score for Year ${i + 1} (0–100)`,
       })),
     ];
     const guideSheet = XLSX.utils.json_to_sheet(guideData);
@@ -466,3 +468,4 @@ export const getResultTemplate = async (
     next(err);
   }
 };
+

@@ -1,11 +1,11 @@
 import StudentResult, { ResultStatus } from "../results/model";
-import Subject from "../subjects/model";
+import { AcademicYear } from "../session/model";
 import Center from "../../center/model";
 
 export interface StudentPerformanceData {
   sessions: {
     sessionName: string;
-    termName: string;
+    yearName: string;
     average: number;
     totalScore: number;
     status: string;
@@ -13,15 +13,14 @@ export interface StudentPerformanceData {
   overallAverage: number;
 }
 
-export interface SubjectPerformanceSummary {
-  subjectId: string;
-  subjectName: string;
-  subjectCode: string;
+export interface YearPerformanceSummary {
+  yearId: string;
+  yearName: string;
+  yearNumber: number;
   averageScore: number;
   highestScore: number;
   lowestScore: number;
   totalStudents: number;
-  gradeDistribution: Record<string, number>;
 }
 
 export interface CenterPerformanceSummary {
@@ -37,20 +36,22 @@ export const getStudentPerformance = async (
 ): Promise<StudentPerformanceData> => {
   const results = await StudentResult.find({
     studentId,
-    status: { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] },
+    status: ResultStatus.PUBLISHED,
   })
     .populate("sessionId", "name")
-    .populate("termId", "name")
+    .populate("yearScores.yearId", "name")
     .sort({ createdAt: 1 })
     .lean();
 
-  const sessions = results.map((r) => ({
-    sessionName: (r.sessionId as any)?.name || "Unknown",
-    termName: (r.termId as any)?.name || "Unknown",
-    average: r.average,
-    totalScore: r.totalScore,
-    status: r.status,
-  }));
+  const sessions = results.flatMap((r) =>
+    r.yearScores.map((ys) => ({
+      sessionName: (r.sessionId as any)?.name || "Unknown",
+      yearName: (ys.yearId as any)?.name || "Unknown",
+      average: ys.score,
+      totalScore: ys.score,
+      status: r.status,
+    })),
+  );
 
   const overallAverage = sessions.length
     ? Number(
@@ -63,68 +64,64 @@ export const getStudentPerformance = async (
   return { sessions, overallAverage };
 };
 
-export const getSubjectPerformance = async (
+export const getYearPerformance = async (
   sessionId?: string,
-  termId?: string,
-): Promise<SubjectPerformanceSummary[]> => {
+): Promise<YearPerformanceSummary[]> => {
   const filter: any = {
-    status: { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] },
+    status: ResultStatus.PUBLISHED,
   };
   if (sessionId) filter.sessionId = sessionId;
-  if (termId) filter.termId = termId;
 
   const results = await StudentResult.find(filter).lean();
 
-  const subjectAgg = new Map<
+  const yearAgg = new Map<
     string,
-    { scores: number[]; grades: Record<string, number> }
+    { scores: number[] }
   >();
 
   for (const result of results) {
-    for (const sub of result.subjects) {
-      const key = sub.subjectId.toString();
-      if (!subjectAgg.has(key)) {
-        subjectAgg.set(key, { scores: [], grades: {} });
+    for (const ys of result.yearScores) {
+      const key = ys.yearId.toString();
+      if (!yearAgg.has(key)) {
+        yearAgg.set(key, { scores: [] });
       }
-      const entry = subjectAgg.get(key)!;
-      entry.scores.push(sub.score);
-      entry.grades[sub.grade] = (entry.grades[sub.grade] || 0) + 1;
+      const entry = yearAgg.get(key)!;
+      entry.scores.push(ys.score);
     }
   }
 
-  const subjectIds = Array.from(subjectAgg.keys());
-  const subjects = await Subject.find({ _id: { $in: subjectIds } })
-    .select("name code")
+  const yearIds = Array.from(yearAgg.keys());
+  const years = await AcademicYear.find({ _id: { $in: yearIds } })
+    .select("name number")
     .lean();
-  const subjectMap = new Map(subjects.map((s) => [s._id.toString(), s]));
+  const yearMap = new Map(years.map((y) => [y._id.toString(), y]));
 
-  return Array.from(subjectAgg.entries()).map(([id, data]) => {
-    const sub = subjectMap.get(id);
-    const scores = data.scores;
-    return {
-      subjectId: id,
-      subjectName: sub?.name || "Unknown",
-      subjectCode: sub?.code || "",
-      averageScore: Number(
-        (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2),
-      ),
-      highestScore: Math.max(...scores),
-      lowestScore: Math.min(...scores),
-      totalStudents: scores.length,
-      gradeDistribution: data.grades,
-    };
-  });
+  return Array.from(yearAgg.entries())
+    .map(([id, data]) => {
+      const year = yearMap.get(id);
+      const scores = data.scores;
+      return {
+        yearId: id,
+        yearName: year?.name || "Unknown",
+        yearNumber: year?.number || 0,
+        averageScore: Number(
+          (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2),
+        ),
+        highestScore: Math.max(...scores),
+        lowestScore: Math.min(...scores),
+        totalStudents: scores.length,
+      };
+    })
+    .sort((a, b) => a.yearNumber - b.yearNumber);
 };
 
 export const getCenterPerformanceAnalytics = async (
   sessionId?: string,
-  termId?: string,
 ): Promise<CenterPerformanceSummary[]> => {
   const filter: any = {
-    status: { $in: [ResultStatus.PUBLISHED, ResultStatus.LOCKED] },
+    status: ResultStatus.PUBLISHED,
   };
   if (sessionId) filter.sessionId = sessionId;
-  if (termId) filter.termId = termId;
 
   const results = await StudentResult.find(filter).lean();
 

@@ -2,12 +2,11 @@ import { Req } from "../../../types";
 import response from "../../../utilities/response";
 import StudentResult, { ResultStatus } from "../results/model";
 import ResultCorrection, { CorrectionStatus } from "./model";
-import { loadGradeRules, calculateGrade } from "../services/grade.service";
 import { NextFunction, Response } from "express";
 
 export const requestCorrection = async (req: Req, res: Response, next: NextFunction) => {
   try {
-    const { resultId, subjectId, requestedScore, reason } = req.body;
+    const { resultId, yearId, requestedScore, reason } = req.body;
 
     const result = await StudentResult.findById(resultId);
     if (!result) return response(res, 404, "Result not found");
@@ -16,31 +15,31 @@ export const requestCorrection = async (req: Req, res: Response, next: NextFunct
       return response(res, 403, "You can only request correction on your own results");
     }
 
-    if (result.status === ResultStatus.DRAFT || result.status === ResultStatus.SUBMITTED) {
+    if (result.status === ResultStatus.DRAFT) {
       return response(res, 400, "Cannot request correction on unpublished results");
     }
 
-    const subjectEntry = result.subjects.find(
-      (s) => s.subjectId.toString() === subjectId,
+    const yearEntry = result.yearScores.find(
+      (ys) => ys.yearId.toString() === yearId,
     );
-    if (!subjectEntry) return response(res, 404, "Subject not found in result");
+    if (!yearEntry) return response(res, 404, "Year score not found in result");
 
     const existing = await ResultCorrection.findOne({
       resultId,
       studentId: req.user!._id,
-      subjectId,
+      yearId,
       status: CorrectionStatus.PENDING,
     });
     if (existing) {
-      return response(res, 400, "A pending correction request already exists for this subject");
+      return response(res, 400, "A pending correction request already exists for this year");
     }
 
     const correction = await ResultCorrection.create({
       resultId,
       studentId: req.user!._id,
-      subjectId,
+      yearId,
       requestedScore,
-      currentScore: subjectEntry.score,
+      currentScore: yearEntry.score,
       reason,
       status: CorrectionStatus.PENDING,
     });
@@ -62,7 +61,7 @@ export const getCorrections = async (req: Req, res: Response, next: NextFunction
 
     const corrections = await ResultCorrection.find(filter)
       .populate("studentId", "firstName lastName matricNumber")
-      .populate("subjectId", "name code")
+      .populate("yearId", "name number")
       .populate("resultId", "average totalScore")
       .populate("resolvedBy", "firstName lastName")
       .sort({ createdAt: -1 })
@@ -88,23 +87,18 @@ export const resolveCorrection = async (req: Req, res: Response, next: NextFunct
       const result = await StudentResult.findById(correction.resultId);
       if (!result) return response(res, 404, "Result not found");
 
-      const subjectIdx = result.subjects.findIndex(
-        (s) => s.subjectId.toString() === correction.subjectId.toString(),
+      const yearIdx = result.yearScores.findIndex(
+        (ys) => ys.yearId.toString() === correction.yearId.toString(),
       );
-      if (subjectIdx === -1) return response(res, 404, "Subject not found in result");
+      if (yearIdx === -1) return response(res, 404, "Year score not found in result");
 
-      const gradeRules = await loadGradeRules();
-      const { grade, remark } = calculateGrade(correction.requestedScore, gradeRules);
+      result.yearScores[yearIdx].score = correction.requestedScore;
 
-      result.subjects[subjectIdx].score = correction.requestedScore;
-      result.subjects[subjectIdx].grade = grade;
-      result.subjects[subjectIdx].remark = remark;
-
-      const scores = result.subjects.map((s) => s.score);
+      const scores = result.yearScores.map((ys) => ys.score);
       result.totalScore = scores.reduce((a, b) => a + b, 0);
-      result.average = Number(
-        (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2),
-      );
+      result.average = scores.length
+        ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2))
+        : 0;
 
       await result.save();
     }

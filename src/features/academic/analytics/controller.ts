@@ -2,7 +2,7 @@ import { Req } from "../../../types";
 import response from "../../../utilities/response";
 import {
   getStudentPerformance,
-  getSubjectPerformance,
+  getYearPerformance,
   getCenterPerformanceAnalytics,
 } from "../services/analytics.service";
 import { NextFunction, Response } from "express";
@@ -22,18 +22,17 @@ export const getStudentPerformanceChart = async (
   }
 };
 
-export const getSubjectPerformanceAnalytics = async (
+export const getYearPerformanceAnalytics = async (
   req: Req,
   res: Response,
   next: NextFunction,
 ) => {
   try {
-    const { sessionId, termId } = req.query;
-    const data = await getSubjectPerformance(
+    const { sessionId } = req.query;
+    const data = await getYearPerformance(
       sessionId as string | undefined,
-      termId as string | undefined,
     );
-    response(res, 200, "Subject performance analytics", data);
+    response(res, 200, "Year performance analytics", data);
   } catch (err) {
     next(err);
   }
@@ -45,10 +44,9 @@ export const getSystemAnalytics = async (
   next: NextFunction,
 ) => {
   try {
-    const { sessionId, termId } = req.query;
+    const { sessionId } = req.query;
     const centerData = await getCenterPerformanceAnalytics(
       sessionId as string | undefined,
-      termId as string | undefined,
     );
     response(res, 200, "System analytics", centerData);
   } catch (err) {
