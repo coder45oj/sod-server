@@ -8,9 +8,13 @@ import {
 } from "./model";
 import { serviceReturnType } from "../../types";
 import Registration from "../registration/model";
+import { AcademicSession } from "../academic/session/model";
 
 const resolveAcademicYear = async () => {
   try {
+    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
+    if (currentSession) return currentSession.name;
+
     const now = new Date();
     let win = await Registration.findOne({
       startDate: { $lte: now },

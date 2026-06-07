@@ -3,6 +3,7 @@ import Transaction, { ITransaction, TransactionStatus, TransactionType, PaymentM
 import { createNotification, markNotificationsByTransactionAsRead } from "../notification/service";
 import { NotificationType } from "../notification/model";
 import Registration from "../registration/model";
+import { AcademicSession } from "../academic/session/model";
 import { User } from "../user/model";
 import mailer from "../../service/mailer";
 import Center from "../center/model";
@@ -16,6 +17,9 @@ const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
 export const resolveAcademicYear = async (): Promise<string | undefined> => {
   try {
+    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
+    if (currentSession) return currentSession.name;
+
     const now = new Date();
     let win = await Registration.findOne({
       startDate: { $lte: now },

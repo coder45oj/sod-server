@@ -18,21 +18,12 @@ export const setRegistrationWindow = async (
       return response(res, 400, "Start date must be before end date");
     }
 
-    // Block if an active or upcoming window already exists
+    // Close any existing window for this session and create a new one
     const now = new Date();
-    const conflict = await Registration.findOne({ endDate: { $gt: now } })
-      .populate("sessionId")
-      .lean();
-
-    if (conflict) {
-      const isOpen = new Date((conflict as any).startDate) <= now;
-      const kind = isOpen ? "open" : "upcoming";
-      return response(
-        res,
-        409,
-        `A ${kind} registration window already exists. Please edit it instead of creating a new one.`,
-      );
-    }
+    await Registration.updateMany(
+      { sessionId, endDate: { $gte: now } },
+      { endDate: now },
+    );
 
     const created = await Registration.create({
       startDate: new Date(startDate),

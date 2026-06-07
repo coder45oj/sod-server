@@ -24,7 +24,6 @@ const registrationSchema = new Schema<RegistrationWindowType>(
       type: Schema.Types.ObjectId,
       ref: "AcademicSession",
       required: true,
-      unique: true,
     },
     createdBy: {
       type: Schema.Types.ObjectId,

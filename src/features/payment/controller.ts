@@ -14,6 +14,7 @@ import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { hasCompletedIntake } from "../user/intake";
 import { Settings } from "../settings/model";
 import Registration from "../registration/model";
+import { AcademicSession } from "../academic/session/model";
 import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
 import { createTransaction, confirmTransaction } from "../transaction/service";
 import ManualOrder from "../manual-order/model";
@@ -22,6 +23,9 @@ const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
 const resolveAcademicYear = async (): Promise<string | undefined> => {
   try {
+    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
+    if (currentSession) return currentSession.name;
+
     const now = new Date();
     let win = await Registration.findOne({
       startDate: { $lte: now },

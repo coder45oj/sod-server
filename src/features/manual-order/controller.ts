@@ -12,6 +12,7 @@ import mailer from "../../service/mailer";
 import { User } from "../user/model";
 import { Settings } from "../settings/model";
 import Registration from "../registration/model";
+import { AcademicSession } from "../academic/session/model";
 import Transaction, {
   TransactionType,
   PaymentMethod,
@@ -27,6 +28,9 @@ const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
 const resolveAcademicYear = async (): Promise<string | undefined> => {
   try {
+    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
+    if (currentSession) return currentSession.name;
+
     const now = new Date();
     let win = await Registration.findOne({
       startDate: { $lte: now },

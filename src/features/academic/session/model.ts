@@ -11,7 +11,7 @@ export interface AcademicSessionDocument extends Document, AcademicSessionType {
 
 const AcademicSessionSchema = new Schema<AcademicSessionDocument>(
   {
-    name: { type: String, required: true },
+    name: { type: String, required: true, unique: true },
     startYear: { type: Number, required: true },
     endYear: { type: Number, required: true },
     isCurrent: { type: Boolean, default: false },

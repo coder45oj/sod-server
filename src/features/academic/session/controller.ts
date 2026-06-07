@@ -1,6 +1,7 @@
 import { Req } from "../../../types";
 import response from "../../../utilities/response";
 import { AcademicSession, AcademicYear } from "./model";
+import Registration from "../../registration/model";
 import { NextFunction, Response } from "express";
 
 export const getSessions = async (req: Req, res: Response, next: NextFunction) => {
@@ -15,10 +16,27 @@ export const getSessions = async (req: Req, res: Response, next: NextFunction) =
 export const createSession = async (req: Req, res: Response, next: NextFunction) => {
   try {
     const { name, startYear, endYear, isCurrent } = req.body;
+
+    const existing = await AcademicSession.findOne({ name }).lean();
+    if (existing) {
+      return response(res, 409, `A session named "${name}" already exists`);
+    }
+
     if (isCurrent) {
       await AcademicSession.updateMany({}, { isCurrent: false });
     }
     const session = await AcademicSession.create({ name, startYear, endYear, isCurrent });
+
+    // Close any currently open registration windows for other sessions immediately
+    const now = new Date();
+    await Registration.updateMany(
+      {
+        sessionId: { $ne: session._id },
+        startDate: { $lte: now },
+        endDate: { $gte: now },
+      },
+      { endDate: now },
+    );
 
     const years = Array.from({ length: 10 }, (_, i) => ({
       sessionId: session._id,
@@ -37,6 +55,12 @@ export const createSession = async (req: Req, res: Response, next: NextFunction)
 export const updateSession = async (req: Req, res: Response, next: NextFunction) => {
   try {
     const { name, startYear, endYear, isCurrent } = req.body;
+
+    const existing = await AcademicSession.findOne({ name, _id: { $ne: req.params.id } }).lean();
+    if (existing) {
+      return response(res, 409, `A session named "${name}" already exists`);
+    }
+
     if (isCurrent) {
       await AcademicSession.updateMany({}, { isCurrent: false });
     }
@@ -56,6 +80,17 @@ export const deleteSession = async (req: Req, res: Response, next: NextFunction)
   try {
     const deleted = await AcademicSession.findByIdAndDelete(req.params.id);
     if (!deleted) return response(res, 404, "Session not found");
+
+    // If the deleted session was current, fall back to the most recent remaining
+    if (deleted.isCurrent) {
+      const nextCurrent = await AcademicSession.findOne()
+        .sort({ startYear: -1 })
+        .lean();
+      if (nextCurrent) {
+        await AcademicSession.updateOne({ _id: nextCurrent._id }, { isCurrent: true });
+      }
+    }
+
     response(res, 200, "Session deleted");
   } catch (err) {
     next(err);

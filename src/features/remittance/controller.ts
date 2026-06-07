@@ -8,6 +8,7 @@ import { Settings } from "../settings/model";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import Registration from "../registration/model";
+import { AcademicSession } from "../academic/session/model";
 import { parser, fileUploader } from "../../middleware/file-handler";
 import Center from "../center/model";
 import mailer from "../../service/mailer";
@@ -26,6 +27,9 @@ const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
 const resolveAcademicYear = async (): Promise<string | undefined> => {
   try {
+    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
+    if (currentSession) return currentSession.name;
+
     const now = new Date();
     let win = await Registration.findOne({
       startDate: { $lte: now },
