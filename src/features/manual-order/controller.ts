@@ -11,6 +11,7 @@ import Center from "../center/model";
 import mailer from "../../service/mailer";
 import { User } from "../user/model";
 import { Settings } from "../settings/model";
+import Registration from "../registration/model";
 import Transaction, {
   TransactionType,
   PaymentMethod,
@@ -23,6 +24,26 @@ import {
 } from "../transaction/service";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
+
+const resolveAcademicYear = async (): Promise<string | undefined> => {
+  try {
+    const now = new Date();
+    let win = await Registration.findOne({
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+    })
+      .sort({ createdAt: -1 })
+      .populate("sessionId");
+    if (!win) {
+      win = await Registration.findOne({})
+        .sort({ createdAt: -1 })
+        .populate("sessionId");
+    }
+    return win?.label;
+  } catch {
+    return undefined;
+  }
+};
 
 const getManualOrderUnitPrice = async (): Promise<number> => {
   try {
@@ -189,6 +210,7 @@ const createOrderBase = async (
 
   const unitPrice = await getManualOrderUnitPrice();
   const amount = numericQuantity * unitPrice;
+  const academicYear = await resolveAcademicYear();
   const order = await ManualOrder.create({
     coordinatorId,
     coordinatorEmail: coordinatorDoc.email,
@@ -207,6 +229,7 @@ const createOrderBase = async (
     concerns: typeof concerns === "string" ? concerns.trim() : "",
     paymentMethod,
     status,
+    academicYear,
   });
 
   return { order, amount };
@@ -314,10 +337,36 @@ export const getManualOrders = async (
       "status",
       "paymentMethod",
       "centerName",
+      "academicYear",
     ]);
 
     if (req.user?.type === "coordinator") {
       query.coordinatorId = req.user._id;
+    }
+
+    if (req.query.academicYear) {
+      (query as any).academicYear = req.query.academicYear;
+    }
+
+    if (
+      (req.user?.type === "admin" || req.user?.type === "super") &&
+      req.query.center
+    ) {
+      (query as any).centerId = req.query.center;
+    }
+
+    if (req.query.coordinator) {
+      (query as any).coordinatorId = req.query.coordinator;
+    }
+
+    if (req.query.dateFrom || req.query.dateTo) {
+      (query as any).createdAt = {};
+      if (req.query.dateFrom) {
+        (query as any).createdAt.$gte = new Date(req.query.dateFrom as string);
+      }
+      if (req.query.dateTo) {
+        (query as any).createdAt.$lte = new Date(req.query.dateTo as string);
+      }
     }
 
     const result = await paginateQuery(ManualOrder, query, {

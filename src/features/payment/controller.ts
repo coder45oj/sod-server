@@ -366,6 +366,51 @@ export const getPaymentHistory = async (
       (query as any).academicYear = req.query.academicYear;
     }
 
+    // Search by student name
+    if (req.query.search && typeof req.query.search === "string") {
+      const search = req.query.search as string;
+      const nameParts = search.split(" ").filter(Boolean);
+      const nameRegex = nameParts.map((p) => new RegExp(p, "i"));
+
+      const matchingUsers = await User.find({
+        $and: [
+          ...(nameParts.length > 1
+            ? [
+                {
+                  $or: [
+                    { firstName: { $regex: nameParts[0] } },
+                    { lastName: { $regex: nameParts[nameParts.length - 1] } },
+                  ],
+                },
+              ]
+            : [{ $or: [{ firstName: { $regex: nameParts[0] } }, { lastName: { $regex: nameParts[0] } }] }]),
+        ],
+      })
+        .select("_id")
+        .lean();
+
+      const matchingIds = matchingUsers.map((u) => u._id);
+
+      if (matchingIds.length > 0) {
+        if (query.studentId) {
+          const existingIds =
+            "$in" in (query.studentId as any)
+              ? (query.studentId as any).$in
+              : [query.studentId];
+          (query as any).studentId = {
+            $in: existingIds.filter((id: any) =>
+              matchingIds.some((mid) => mid.toString() === id.toString()),
+            ),
+          };
+        } else {
+          (query as any).studentId = { $in: matchingIds };
+        }
+      } else {
+        // No users matched the search — return empty
+        (query as any).studentId = { $in: [] };
+      }
+    }
+
     const result = await paginateQuery(Payment, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,

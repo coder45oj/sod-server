@@ -354,12 +354,6 @@ export const bulkUploadResults = async (
           continue;
         }
 
-        const scores = yearScores.map((s) => s.score);
-        const totalScore = scores.reduce((a: number, b: number) => a + b, 0);
-        const average = scores.length
-          ? Number((totalScore / scores.length).toFixed(2))
-          : 0;
-
         const existing = await StudentResult.findOne({
           studentId: student._id,
           sessionId,
@@ -376,19 +370,27 @@ export const bulkUploadResults = async (
               existing.yearScores.push(ys);
             }
           }
-          existing.totalScore = totalScore;
-          existing.average = average;
+          const allScores = existing.yearScores.map((ys) => ys.score);
+          existing.totalScore = allScores.reduce((a: number, b: number) => a + b, 0);
+          existing.average = allScores.length
+            ? Number((existing.totalScore / allScores.length).toFixed(2))
+            : 0;
           existing.status = ResultStatus.DRAFT;
           await existing.save();
           results.push({ row: i + 1, studentId, action: "updated" });
         } else {
+          const createScores = yearScores.map((ys) => ys.score);
+          const createTotal = createScores.reduce((a: number, b: number) => a + b, 0);
+          const createAvg = createScores.length
+            ? Number((createTotal / createScores.length).toFixed(2))
+            : 0;
           await StudentResult.create({
             studentId: student._id,
             centerId,
             sessionId,
             yearScores,
-            totalScore,
-            average,
+            totalScore: createTotal,
+            average: createAvg,
             status: ResultStatus.DRAFT,
           });
           results.push({ row: i + 1, studentId, action: "created" });
