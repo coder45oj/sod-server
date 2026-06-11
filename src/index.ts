@@ -1,14 +1,17 @@
 import { config } from "dotenv";
 config()
 import express, { Application, Request, Response, json } from "express";
+import http from "http";
 import cors from "cors";
 
 import routes from "./routes";
 import connectDB from "./config/connectDB";
 import errorHandler from "./middleware/error-handler";
 import { stripeWebhookHandler } from "./features/payment/controller";
+import { initializeSocket } from "./socket";
 
 const app: Application = express();
+const server = http.createServer(app);
 const PORT = process.env.PORT || 1800;
 
 app.use(cors());
@@ -36,4 +39,6 @@ app.use("*", (req: Request, res: Response) => {
   });
 });
 
-app.listen(PORT, () => console.log(`Server running at port ${PORT}`));
+initializeSocket(server);
+
+server.listen(PORT, () => console.log(`Server running at port ${PORT}`));

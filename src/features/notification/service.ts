@@ -1,4 +1,5 @@
 import Notification, { NotificationType } from "./model";
+import { getIO } from "../../socket";
 
 export const createNotification = async (data: {
   recipient?: string | any;
@@ -10,6 +11,15 @@ export const createNotification = async (data: {
 }) => {
   try {
     const notification = await Notification.create(data);
+
+    const io = getIO();
+    if (data.recipient) {
+      io.to(`user:${data.recipient}`).emit("notification:new", notification);
+    }
+    if (data.roleRecipient) {
+      io.to(`role:${data.roleRecipient}`).emit("notification:new", notification);
+    }
+
     return notification;
   } catch (error) {
     console.error("Failed to create notification:", error);
