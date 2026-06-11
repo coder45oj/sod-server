@@ -23,6 +23,8 @@ import {
   confirmTransaction,
   rejectTransaction,
 } from "../transaction/service";
+import { createNotification } from "../notification/service";
+import { NotificationType } from "../notification/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -279,6 +281,12 @@ export const createStripeManualOrder = async (
 
     await sendCoordinatorReceipt(order);
     await notifyAdmin(order);
+
+    await createNotification({
+      roleRecipient: "admin",
+      type: NotificationType.ORDER_PLACED,
+      message: `New manual order placed by ${order.coordinatorName} — ${order.centerName}.`,
+    });
 
     return response(res, 200, "Stripe checkout session created", {
       url: session.url,

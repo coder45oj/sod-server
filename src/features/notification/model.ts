@@ -4,14 +4,18 @@ export enum NotificationType {
   TRANSACTION_PENDING = "transaction_pending",
   TRANSACTION_CONFIRMED = "transaction_confirmed",
   TRANSACTION_REJECTED = "transaction_rejected",
+  RESULTS_PUBLISHED = "results_published",
+  ORDER_PLACED = "order_placed",
 }
 
 export interface INotification extends Document {
-  recipient?: Schema.Types.ObjectId; // User specific notification
-  roleRecipient?: "admin" | "coordinator" | "student" | "super"; // Role specific (e.g. all admins)
+  recipient?: Schema.Types.ObjectId;
+  roleRecipient?: "admin" | "coordinator" | "student" | "super";
   type: NotificationType;
   transactionId?: Schema.Types.ObjectId;
   transactionType?: string;
+  referenceId?: Schema.Types.ObjectId;
+  referenceModel?: string;
   isRead: boolean;
   message?: string;
   createdAt: Date;
@@ -38,6 +42,12 @@ const NotificationSchema = new Schema<INotification>(
       ref: "Transaction",
     },
     transactionType: {
+      type: String,
+    },
+    referenceId: {
+      type: Schema.Types.ObjectId,
+    },
+    referenceModel: {
       type: String,
     },
     isRead: {

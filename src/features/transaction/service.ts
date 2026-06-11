@@ -224,33 +224,6 @@ export const confirmTransaction = async (
         order.receiptUrl = transaction.zelleReceiptUrl;
       }
       await order.save();
-
-      // Send confirmation email
-      try {
-        await mailer(
-          order.coordinatorEmail,
-          "Manual Books Order Confirmation",
-          {
-            name: order.coordinatorName,
-            centerName: order.centerName,
-            zone: order.zone,
-            amount: formatMoney(order.amount),
-            quantity: order.quantity,
-            paymentMethod: order.paymentMethod.toUpperCase(),
-            mailingAddress: order.mailingAddress,
-            concerns: order.concerns || "None",
-            date: new Date().toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            }),
-            status: order.status,
-          },
-          "manual_order_receipt"
-        );
-      } catch (mailErr) {
-        console.warn("Manual order confirm email failed", mailErr);
-      }
     }
   }
 

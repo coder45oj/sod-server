@@ -29,7 +29,14 @@ export const signup = async (req: Req, res: Response, next: NextFunction) => {
       email: req.body.email,
     });
 
-    if (exists) return response(res, 409, "email already exists");
+    if (exists) {
+      if (exists.emailVerified) {
+        return response(res, 409, "email already exists");
+      }
+      // Unverified signup — likely a mistyped detail. Delete the old
+      // record and let them re-register with corrected info.
+      await User.findByIdAndDelete(exists._id);
+    }
     const creationResult = await createUser({
       ...req.body,
       center: req.body.centerId,

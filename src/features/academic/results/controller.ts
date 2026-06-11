@@ -3,9 +3,11 @@ import { Req } from "../../../types";
 import response from "../../../utilities/response";
 import StudentResult, { ResultStatus } from "./model";
 import { User } from "../../user/model";
-import { AcademicYear } from "../session/model";
+import { AcademicYear, AcademicSession } from "../session/model";
 import { NextFunction, Response } from "express";
 import * as XLSX from "xlsx";
+import { createNotification } from "../../notification/service";
+import { NotificationType } from "../../notification/model";
 
 export const getResults = async (
   req: Req,
@@ -155,6 +157,30 @@ export const publishResults = async (
       { centerId, sessionId, status: ResultStatus.DRAFT },
       { $set: { status: ResultStatus.PUBLISHED, publishedAt: new Date() } },
     );
+
+    // Notify students that their results have been published
+    if (result.modifiedCount > 0) {
+      const session = await AcademicSession.findById(sessionId).select("name").lean();
+      const sessionName = session?.name || "this session";
+
+      const publishedResults = await StudentResult.find(
+        { centerId, sessionId, status: ResultStatus.PUBLISHED },
+        { studentId: 1 },
+      ).lean();
+
+      const notifiedStudents = new Set<string>();
+      for (const r of publishedResults) {
+        const studentId = r.studentId?.toString();
+        if (!studentId || notifiedStudents.has(studentId)) continue;
+        notifiedStudents.add(studentId);
+
+        await createNotification({
+          recipient: studentId,
+          type: NotificationType.RESULTS_PUBLISHED,
+          message: `Your results for ${sessionName} have been published. Check them now!`,
+        });
+      }
+    }
 
     response(res, 200, `Published ${result.modifiedCount} results`);
   } catch (err) {
