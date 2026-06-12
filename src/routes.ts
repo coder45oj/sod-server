@@ -12,6 +12,7 @@ import notificationRouter from "./features/notification/route";
 import manualOrderRouter from "./features/manual-order/route";
 import transactionRouter from "./features/transaction/route";
 import academicRouter from "./features/academic/route";
+import financialRouter from "./features/financial/report/route";
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.use("/notification", notificationRouter);
 router.use("/manual-order", manualOrderRouter);
 router.use("/transaction", transactionRouter);
 router.use("/academic", academicRouter);
+router.use("/financial/reports", financialRouter);
 
 export default router;
 
