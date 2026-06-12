@@ -20,6 +20,18 @@ export const inviteCoordinator = async (
   }
 
   try {
+    const center = await Center.findById(centerId);
+    if (!center) return response(res, 404, "Center not found");
+    if (center.manager) return response(res, 409, "Center already has a coordinator");
+
+    const pendingInvite = await User.findOne({
+      type: "coordinator",
+      center: centerId,
+      deactivated: true,
+      emailVerified: false,
+    });
+    if (pendingInvite) return response(res, 409, "A pending invite already exists for this center. Rescind it first.");
+
     const existing = await User.findOne({ email });
 
     if (existing && existing.emailVerified) {
@@ -137,7 +149,14 @@ export const acceptInvite = async (
     if (!user) return response(res, 400, "Invalid or expired token");
 
     // update center
-    await Center.findOneAndUpdate({ _id: user.center }, { manager: user._id });
+    const assignedCenter = await Center.findById(user.center);
+    if (assignedCenter && assignedCenter.manager && assignedCenter.manager.toString() !== user._id.toString()) {
+      return response(res, 409, "Center already has a different coordinator");
+    }
+    if (assignedCenter) {
+      assignedCenter.manager = user._id as any;
+      await assignedCenter.save();
+    }
 
     user.firstName = firstName;
     user.lastName = lastName;

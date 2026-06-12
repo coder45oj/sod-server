@@ -330,6 +330,8 @@ export const bulkUploadResults = async (
       );
     }
 
+    const session = await AcademicSession.findById(sessionId).select("endYear").lean();
+
     const results: any[] = [];
     const errors: any[] = [];
 
@@ -361,6 +363,25 @@ export const bulkUploadResults = async (
 
         if (!student) {
           errors.push({ row: i + 1, studentId, error: "Student not found" });
+          continue;
+        }
+
+        if (session && student.admissionYear && session.startYear &&
+            student.admissionYear !== session.startYear) {
+          errors.push({
+            row: i + 1,
+            studentId,
+            error: `Student admitted in ${student.admissionYear}, not in this session (${session.startYear})`,
+          });
+          continue;
+        }
+
+        if (centerId && student.center?.toString() !== centerId) {
+          errors.push({
+            row: i + 1,
+            studentId,
+            error: "Student does not belong to your center",
+          });
           continue;
         }
 
@@ -443,6 +464,8 @@ export const getResultTemplate = async (
   next: NextFunction,
 ) => {
   try {
+    const { studentId, sessionId } = req.query as Record<string, string>;
+
     const yearHeaders = Array.from({ length: 10 }, (_, i) => `year${i + 1}`);
 
     const headerRow: Record<string, string | number> = {
@@ -455,7 +478,43 @@ export const getResultTemplate = async (
       ...Object.fromEntries(yearHeaders.map((h) => [h, 0])),
     };
 
-    const worksheet = XLSX.utils.json_to_sheet([headerRow, exampleRow]);
+    let rows = [headerRow, exampleRow];
+
+    // If studentId and sessionId are provided, prefill existing scores
+    if (studentId && sessionId) {
+      const existing = await StudentResult.findOne({
+        studentId,
+        sessionId,
+      })
+        .populate("yearScores.yearId", "name")
+        .lean();
+
+      if (existing) {
+        const student = await User.findById(studentId)
+          .select("matricNumber firstName lastName")
+          .lean();
+
+        const prefillRow: Record<string, any> = {
+          matricNumber: student?.matricNumber || studentId,
+        };
+
+        const years = await AcademicYear.find({ sessionId })
+          .select("name number")
+          .lean();
+
+        for (const year of years) {
+          const colKey = year.name.toLowerCase().replace(/\s+/g, "");
+          const ys = existing.yearScores.find(
+            (s) => s.yearId.toString() === year._id.toString(),
+          );
+          prefillRow[colKey] = ys ? ys.score : "";
+        }
+
+        rows = [headerRow, prefillRow];
+      }
+    }
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
 
     const colWidths = [{ wch: 20 }, ...yearHeaders.map(() => ({ wch: 12 }))];
     worksheet["!cols"] = colWidths;

@@ -111,7 +111,7 @@ export const confirmTransaction = async (
     type: NotificationType.TRANSACTION_CONFIRMED,
     transactionId: transaction._id,
     transactionType: transaction.type,
-    message: `Your ${transaction.type} payment of ${formatMoney(transaction.amount)} has been confirmed.`,
+    message: `Your ${transaction.type} payment of ${formatMoney(transaction.amount)} was successful.`,
   });
 
   // 2.2 Feature-Specific post-confirmation actions:

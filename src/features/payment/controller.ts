@@ -16,7 +16,9 @@ import { Settings } from "../settings/model";
 import Registration from "../registration/model";
 import { AcademicSession } from "../academic/session/model";
 import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
-import { createTransaction, confirmTransaction } from "../transaction/service";
+import { confirmTransaction } from "../transaction/service";
+import { createNotification } from "../notification/service";
+import { NotificationType } from "../notification/model";
 import ManualOrder from "../manual-order/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
@@ -100,7 +102,7 @@ export const userRegistrationPayment = async (
     // Fetch registration fee from settings
     let settings = await Settings.findOne();
     if (!settings) {
-      settings = await Settings.create({ registrationFee: 1000 });
+      settings = await Settings.create({ registrationFee: 2000 });
     }
 
     const config = {
@@ -185,7 +187,7 @@ export const stripeWebhookHandler = async (
 
         const existingTransaction = await Transaction.findOne({ stripeSessionId });
         if (!existingTransaction) {
-          const transaction = await createTransaction({
+          const transaction = await Transaction.create({
             type: TransactionType.REMITTANCE,
             amount: session.amount_subtotal,
             method: PaymentMethod.STRIPE,
@@ -195,8 +197,17 @@ export const stripeWebhookHandler = async (
             description: description || "School Fees Remittance",
             stripeSessionId,
             zelleReceiptUrl: receiptUrl,
+            academicYear,
           });
           await confirmTransaction(transaction._id.toString());
+
+          await createNotification({
+            roleRecipient: "admin",
+            type: NotificationType.TRANSACTION_CONFIRMED,
+            transactionId: transaction._id,
+            transactionType: TransactionType.REMITTANCE,
+            message: `A coordinator remitted $${(session.amount_subtotal / 100).toFixed(2)} via Stripe.`,
+          });
         }
 
         console.log(`Remittance created and confirmed via Stripe`);
@@ -222,7 +233,7 @@ export const stripeWebhookHandler = async (
 
         const existingTransaction = await Transaction.findOne({ stripeSessionId });
         if (!existingTransaction) {
-          const transaction = await createTransaction({
+          const transaction = await Transaction.create({
             type: TransactionType.MANUAL_ORDER,
             amount: session.amount_subtotal,
             method: PaymentMethod.STRIPE,
@@ -235,6 +246,14 @@ export const stripeWebhookHandler = async (
             metadata: { orderId: order._id.toString() },
           });
           await confirmTransaction(transaction._id.toString());
+
+          await createNotification({
+            roleRecipient: "admin",
+            type: NotificationType.TRANSACTION_CONFIRMED,
+            transactionId: transaction._id,
+            transactionType: TransactionType.MANUAL_ORDER,
+            message: `A manual order payment of $${(session.amount_subtotal / 100).toFixed(2)} was received via Stripe.`,
+          });
         }
 
         console.log(`Manual order created and confirmed via Stripe`);
@@ -272,7 +291,7 @@ export const stripeWebhookHandler = async (
 
         const existingTransaction = await Transaction.findOne({ stripeSessionId: session.id });
         if (!existingTransaction) {
-          const transaction = await createTransaction({
+          const transaction = await Transaction.create({
             type: TransactionType.REGISTRATION,
             amount: session.amount_subtotal,
             method: PaymentMethod.STRIPE,
@@ -282,6 +301,7 @@ export const stripeWebhookHandler = async (
             description: "Registration Fee",
             stripeSessionId: session.id,
             zelleReceiptUrl: receiptUrl,
+            academicYear,
           });
           await confirmTransaction(transaction._id.toString());
         }
