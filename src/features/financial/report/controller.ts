@@ -13,7 +13,7 @@ export const getPaymentReportPdf = async (
   next: NextFunction,
 ) => {
   try {
-    const { academicYear, center } = req.query;
+    const { academicYear, sessionId, center } = req.query;
     let centerId = (center as string) || undefined;
 
     if (req.user?.type === "coordinator") {
@@ -22,6 +22,7 @@ export const getPaymentReportPdf = async (
 
     const data = await buildPaymentReport({
       academicYear: (academicYear as string) || undefined,
+      sessionId: (sessionId as string) || undefined,
       centerId,
       userRole: req.user?.type || "",
       userId: req.user?._id?.toString(),
@@ -47,7 +48,7 @@ export const getRemittanceReportPdf = async (
   next: NextFunction,
 ) => {
   try {
-    const { academicYear, center } = req.query;
+    const { academicYear, sessionId, center } = req.query;
     let centerId = (center as string) || undefined;
 
     if (req.user?.type === "coordinator") {
@@ -56,6 +57,7 @@ export const getRemittanceReportPdf = async (
 
     const data = await buildRemittanceReport({
       academicYear: (academicYear as string) || undefined,
+      sessionId: (sessionId as string) || undefined,
       centerId,
       userRole: req.user?.type || "",
       userId: req.user?._id?.toString(),

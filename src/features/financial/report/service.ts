@@ -45,12 +45,14 @@ export interface PaymentReportData {
 
 export const buildPaymentReport = async (options: {
   academicYear?: string;
+  sessionId?: string;
   centerId?: string;
   userRole: string;
   userId?: string;
 }): Promise<PaymentReportData> => {
   let query: any = {};
   if (options.academicYear) query.academicYear = options.academicYear;
+  if (options.sessionId) query.sessionId = options.sessionId;
 
   if (options.centerId) {
     const centerStudents = await User.find({ center: options.centerId, type: "user" })
@@ -194,12 +196,14 @@ export interface RemittanceReportData {
 
 export const buildRemittanceReport = async (options: {
   academicYear?: string;
+  sessionId?: string;
   centerId?: string;
   userRole: string;
   userId?: string;
 }): Promise<RemittanceReportData> => {
   const query: any = {};
   if (options.academicYear) query.academicYear = options.academicYear;
+  if (options.sessionId) query.sessionId = options.sessionId;
   if (options.centerId) query.centerId = options.centerId;
 
   const remittances = await Remittance.find(query)

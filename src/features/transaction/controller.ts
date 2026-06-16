@@ -42,6 +42,9 @@ export const getTransactions = async (
     if (req.query.academicYear) {
       query.academicYear = req.query.academicYear;
     }
+    if (req.query.sessionId) {
+      query.sessionId = req.query.sessionId;
+    }
 
     const result = await paginateQuery(Transaction, query, {
       page: req.query.page ? Number(req.query.page) : undefined,

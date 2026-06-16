@@ -7,8 +7,6 @@ import Remittance, { RemittanceType } from "./model";
 import { Settings } from "../settings/model";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
-import Registration from "../registration/model";
-import { AcademicSession } from "../academic/session/model";
 import { parser, fileUploader } from "../../middleware/file-handler";
 import Center from "../center/model";
 import mailer from "../../service/mailer";
@@ -22,31 +20,9 @@ import {
   confirmTransaction,
   rejectTransaction,
 } from "../transaction/service";
+import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
-
-const resolveAcademicYear = async (): Promise<string | undefined> => {
-  try {
-    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
-    if (currentSession) return currentSession.name;
-
-    const now = new Date();
-    let win = await Registration.findOne({
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    })
-      .sort({ createdAt: -1 })
-      .populate("sessionId");
-    if (!win) {
-      win = await Registration.findOne({})
-        .sort({ createdAt: -1 })
-        .populate("sessionId");
-    }
-    return win?.label;
-  } catch {
-    return undefined;
-  }
-};
 
 /**
  * POST /remittance/stripe
@@ -160,7 +136,7 @@ export const createZelleRemittance = async (
     }
 
     // Create a remittance record
-    const academicYear = await resolveAcademicYear();
+    const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
     const remittance = await Remittance.create({
       coordinatorId,
       centerId,
@@ -169,6 +145,7 @@ export const createZelleRemittance = async (
       status: "pending_confirmation",
       description: remittanceDescription,
       academicYear,
+      sessionId,
     });
 
     // Create a transaction record
@@ -286,6 +263,9 @@ export const getRemittances = async (
     // Academic year filter – exact match
     if (req.query.academicYear && typeof req.query.academicYear === "string") {
       (query as any).academicYear = req.query.academicYear;
+    }
+    if (req.query.sessionId && typeof req.query.sessionId === "string") {
+      (query as any).sessionId = req.query.sessionId;
     }
 
     // Center filter – admins only, filter remittances by centerId

@@ -32,6 +32,7 @@ export interface ManualOrderType extends Document {
   confirmedAt?: Date;
   rejectedReason?: string;
   academicYear?: string;
+  sessionId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -132,6 +133,7 @@ const ManualOrderSchema = new Schema<ManualOrderType>(
       type: String,
       index: true,
     },
+    sessionId: { type: Schema.Types.ObjectId, ref: "AcademicSession", index: true },
   },
   { timestamps: true },
 );

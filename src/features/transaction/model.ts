@@ -33,6 +33,7 @@ export interface ITransaction extends Document {
   rejectionReason?: string;
   metadata?: Record<string, any>;
   academicYear?: string;
+  sessionId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -98,6 +99,11 @@ const TransactionSchema = new Schema<ITransaction>(
     },
     academicYear: {
       type: String,
+      index: true,
+    },
+    sessionId: {
+      type: Schema.Types.ObjectId,
+      ref: "AcademicSession",
       index: true,
     },
   },

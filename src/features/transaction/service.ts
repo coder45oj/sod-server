@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 import Transaction, { ITransaction, TransactionStatus, TransactionType, PaymentMethod } from "./model";
 import { createNotification, markNotificationsByTransactionAsRead } from "../notification/service";
 import { NotificationType } from "../notification/model";
-import Registration from "../registration/model";
 import { AcademicSession } from "../academic/session/model";
 import { User } from "../user/model";
 import mailer from "../../service/mailer";
@@ -12,31 +11,9 @@ import moment from "moment";
 import { generateMatricNumber } from "../matric/service";
 import Remittance from "../remittance/model";
 import ManualOrder from "../manual-order/model";
+import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
-
-export const resolveAcademicYear = async (): Promise<string | undefined> => {
-  try {
-    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
-    if (currentSession) return currentSession.name;
-
-    const now = new Date();
-    let win = await Registration.findOne({
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    })
-      .populate("sessionId");
-
-    if (!win) {
-      win = await Registration.findOne({})
-        .sort({ createdAt: -1 })
-        .populate("sessionId");
-    }
-    return win?.label;
-  } catch {
-    return undefined;
-  }
-};
 
 // Helper for formatting currency in emails
 const formatMoney = (amount: number) =>
@@ -59,10 +36,11 @@ export const createTransaction = async (data: {
   zelleReceiptUrl?: string;
   metadata?: Record<string, any>;
 }) => {
-  const academicYear = await resolveAcademicYear();
+  const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
   const transaction = await Transaction.create({
     ...data,
     academicYear,
+    sessionId,
   });
 
   // If transaction is pending approval (e.g. Zelle), notify admins

@@ -9,31 +9,7 @@ import {
 import { serviceReturnType } from "../../types";
 import Registration from "../registration/model";
 import { AcademicSession } from "../academic/session/model";
-
-const resolveAcademicYear = async () => {
-  try {
-    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
-    if (currentSession) return currentSession.name;
-
-    const now = new Date();
-    let win = await Registration.findOne({
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    })
-      .sort({ createdAt: -1 })
-      .populate("sessionId");
-
-    if (!win) {
-      win = await Registration.findOne({})
-        .sort({ createdAt: -1 })
-        .populate("sessionId");
-    }
-
-    return win?.label;
-  } catch {
-    return undefined;
-  }
-};
+import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
 const resolveAdmissionSession = async (): Promise<{
   admissionSessionId?: string;
@@ -93,9 +69,10 @@ export const createUser = async (
       (userDetails.admissionYear === undefined
         ? resolved.admissionSessionId
         : undefined);
+    const currentSession = await resolveCurrentAcademicSession();
     const academicYear =
       userType === "user"
-        ? (userDetails.academicYear ?? (await resolveAcademicYear()))
+        ? (userDetails.academicYear ?? currentSession?.academicYear)
         : undefined;
 
     const modelByType = {

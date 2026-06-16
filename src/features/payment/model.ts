@@ -9,6 +9,7 @@ export interface PaymentType extends Document {
   description: string;
   paymentType: "registration" | "manuals" | "custom";
   academicYear?: string;
+  sessionId?: string;
   status: string;
   paidAt: Date;
   receiptUrl?: string;
@@ -57,6 +58,7 @@ const PaymentSchema = new Schema(
       default: "registration",
     },
     academicYear: { type: String, index: true },
+    sessionId: { type: Schema.Types.ObjectId, ref: "AcademicSession", index: true },
   },
   { timestamps: true },
 );

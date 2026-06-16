@@ -13,38 +13,14 @@ import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { hasCompletedIntake } from "../user/intake";
 import { Settings } from "../settings/model";
-import Registration from "../registration/model";
-import { AcademicSession } from "../academic/session/model";
 import Transaction, { TransactionType, PaymentMethod, TransactionStatus } from "../transaction/model";
 import { confirmTransaction } from "../transaction/service";
 import { createNotification } from "../notification/service";
 import { NotificationType } from "../notification/model";
 import ManualOrder from "../manual-order/model";
+import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
-
-const resolveAcademicYear = async (): Promise<string | undefined> => {
-  try {
-    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
-    if (currentSession) return currentSession.name;
-
-    const now = new Date();
-    let win = await Registration.findOne({
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    })
-      .sort({ createdAt: -1 })
-      .populate("sessionId");
-    if (!win) {
-      win = await Registration.findOne({})
-        .sort({ createdAt: -1 })
-        .populate("sessionId");
-    }
-    return win?.label;
-  } catch {
-    return undefined;
-  }
-};
 export interface Config {
   currency: string;
   amount: number;
@@ -168,7 +144,7 @@ export const stripeWebhookHandler = async (
         const Remittance = require("../remittance/model").default;
         const existingRemittance = await Remittance.findOne({ stripeSessionId });
 
-        const academicYear = await resolveAcademicYear();
+        const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
 
         if (!existingRemittance) {
           await Remittance.create({
@@ -182,6 +158,7 @@ export const stripeWebhookHandler = async (
             confirmedAt: new Date(),
             receiptUrl,
             academicYear,
+            sessionId,
           });
         }
 
@@ -198,6 +175,7 @@ export const stripeWebhookHandler = async (
             stripeSessionId,
             zelleReceiptUrl: receiptUrl,
             academicYear,
+            sessionId,
           });
           await confirmTransaction(transaction._id.toString());
 
@@ -274,7 +252,7 @@ export const stripeWebhookHandler = async (
           stripeSessionId: session.id,
         });
 
-        const academicYear = await resolveAcademicYear();
+        const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
         if (!existingPayment) {
           await Payment.create({
             studentId: student?._id,
@@ -286,6 +264,7 @@ export const stripeWebhookHandler = async (
             paymentType: "registration",
             paidAt: new Date(),
             academicYear,
+            sessionId,
           });
         }
 
@@ -302,6 +281,7 @@ export const stripeWebhookHandler = async (
             stripeSessionId: session.id,
             zelleReceiptUrl: receiptUrl,
             academicYear,
+            sessionId,
           });
           await confirmTransaction(transaction._id.toString());
         }
@@ -388,6 +368,9 @@ export const getPaymentHistory = async (
     // Academic year filter – exact match
     if (req.query.academicYear && typeof req.query.academicYear === "string") {
       (query as any).academicYear = req.query.academicYear;
+    }
+    if (req.query.sessionId && typeof req.query.sessionId === "string") {
+      (query as any).sessionId = req.query.sessionId;
     }
 
     // Search by student name

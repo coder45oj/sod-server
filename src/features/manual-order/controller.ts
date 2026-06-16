@@ -11,8 +11,7 @@ import Center from "../center/model";
 import mailer from "../../service/mailer";
 import { User } from "../user/model";
 import { Settings } from "../settings/model";
-import Registration from "../registration/model";
-import { AcademicSession } from "../academic/session/model";
+import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 import Transaction, {
   TransactionType,
   PaymentMethod,
@@ -27,29 +26,6 @@ import { createNotification } from "../notification/service";
 import { NotificationType } from "../notification/model";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
-
-const resolveAcademicYear = async (): Promise<string | undefined> => {
-  try {
-    const currentSession = await AcademicSession.findOne({ isCurrent: true }).lean();
-    if (currentSession) return currentSession.name;
-
-    const now = new Date();
-    let win = await Registration.findOne({
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    })
-      .sort({ createdAt: -1 })
-      .populate("sessionId");
-    if (!win) {
-      win = await Registration.findOne({})
-        .sort({ createdAt: -1 })
-        .populate("sessionId");
-    }
-    return win?.label;
-  } catch {
-    return undefined;
-  }
-};
 
 const getManualOrderUnitPrice = async (): Promise<number> => {
   try {
@@ -216,7 +192,7 @@ const createOrderBase = async (
 
   const unitPrice = await getManualOrderUnitPrice();
   const amount = numericQuantity * unitPrice;
-  const academicYear = await resolveAcademicYear();
+  const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
   const order = await ManualOrder.create({
     coordinatorId,
     coordinatorEmail: coordinatorDoc.email,
@@ -236,6 +212,7 @@ const createOrderBase = async (
     paymentMethod,
     status,
     academicYear,
+    sessionId,
   });
 
   return { order, amount };
@@ -358,6 +335,9 @@ export const getManualOrders = async (
 
     if (req.query.academicYear) {
       (query as any).academicYear = req.query.academicYear;
+    }
+    if (req.query.sessionId) {
+      (query as any).sessionId = req.query.sessionId;
     }
 
     if (

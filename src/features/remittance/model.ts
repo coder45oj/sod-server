@@ -14,6 +14,7 @@ export interface RemittanceType extends Document {
   receiptUrl?: string;
   receiptImageUrl?: string;
   academicYear?: string;
+  sessionId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -68,6 +69,7 @@ const RemittanceSchema = new Schema<RemittanceType>(
       type: String,
     },
     academicYear: { type: String, index: true },
+    sessionId: { type: Schema.Types.ObjectId, ref: "AcademicSession", index: true },
   },
   { timestamps: true },
 );
