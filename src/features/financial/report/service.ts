@@ -3,6 +3,7 @@ import Remittance from "../../remittance/model";
 import Center from "../../center/model";
 import { User } from "../../user/model";
 import moment from "moment";
+import { titleCaseName } from "../../../utilities/helpers";
 
 const isSuccessfulPayment = (status: string) =>
   ["paid", "success", "completed"].includes(status);
@@ -266,9 +267,11 @@ export const buildRemittanceReport = async (options: {
     const coordinator = r.coordinatorId as any;
     const center = r.centerId as any;
     const coordinatorName =
-      [coordinator?.firstName, coordinator?.lastName]
-        .filter(Boolean)
-        .join(" ") || "Unknown";
+      titleCaseName(
+        [coordinator?.firstName, coordinator?.lastName]
+          .filter(Boolean)
+          .join(" "),
+      ) || "Unknown";
     return {
       date: moment(r.createdAt).format("MM/DD/YYYY"),
       coordinator: coordinatorName,

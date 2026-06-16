@@ -198,12 +198,12 @@ export const generateReportPdf = (
   document.fillColor("#333333").font("Helvetica").fontSize(9);
   document.font("Helvetica-Bold").text("Best Student: ", MARGIN, y);
   document.font("Helvetica")
-    .text(`${payload.bestStudent.name} (${payload.bestStudent.matricNumber || "—"}) — Avg: ${payload.bestStudent.average.toFixed(1)}`, MARGIN + 65, y);
+    .text(`${capitalize(payload.bestStudent.name)} (${payload.bestStudent.matricNumber || "—"}) — Avg: ${payload.bestStudent.average.toFixed(1)}`, MARGIN + 65, y);
 
   y += 14;
   document.font("Helvetica-Bold").text("Lowest Student: ", MARGIN, y);
   document.font("Helvetica")
-    .text(`${payload.lowestStudent.name} (${payload.lowestStudent.matricNumber || "—"}) — Avg: ${payload.lowestStudent.average.toFixed(1)}`, MARGIN + 78, y);
+    .text(`${capitalize(payload.lowestStudent.name)} (${payload.lowestStudent.matricNumber || "—"}) — Avg: ${payload.lowestStudent.average.toFixed(1)}`, MARGIN + 78, y);
 
   // Per-year analysis table
   y += 26;
@@ -345,7 +345,7 @@ export const generateReportPdf = (
       document.font("Helvetica").fontSize(8).fillColor("#333333");
       const cells = [
         `${s.rank}`, s.matricNumber || "—",
-        s.name,
+        capitalize(s.name),
         `${s.totalScore}`,
         `${s.average.toFixed(1)}`,
         s.passed ? "Passed" : "Failed",

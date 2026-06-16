@@ -1,5 +1,6 @@
 import { Req } from "../../../types";
 import response from "../../../utilities/response";
+import { titleCaseName } from "../../../utilities/helpers";
 import { buildCenterReport, buildGlobalReport } from "../services/report.service";
 import { generateReportPdf } from "../services/pdf.service";
 import { NextFunction, Response } from "express";
@@ -31,12 +32,12 @@ export const getCenterReport = async (req: Req, res: Response, next: NextFunctio
       passRate: data.passRate,
       averageScore: data.averageScore,
       bestStudent: {
-        name: `${(data.bestStudent?.studentId as any)?.firstName || ""} ${(data.bestStudent?.studentId as any)?.lastName || ""}`.trim() || "Unknown",
+        name: titleCaseName(`${(data.bestStudent?.studentId as any)?.firstName || ""} ${(data.bestStudent?.studentId as any)?.lastName || ""}`.trim()) || "Unknown",
         matricNumber: (data.bestStudent?.studentId as any)?.matricNumber,
         average: data.bestStudent?.average || 0,
       },
       lowestStudent: {
-        name: `${(data.lowestStudent?.studentId as any)?.firstName || ""} ${(data.lowestStudent?.studentId as any)?.lastName || ""}`.trim() || "Unknown",
+        name: titleCaseName(`${(data.lowestStudent?.studentId as any)?.firstName || ""} ${(data.lowestStudent?.studentId as any)?.lastName || ""}`.trim()) || "Unknown",
         matricNumber: (data.lowestStudent?.studentId as any)?.matricNumber,
         average: data.lowestStudent?.average || 0,
       },
@@ -49,7 +50,7 @@ export const getCenterReport = async (req: Req, res: Response, next: NextFunctio
       })),
       students: data.students.map((s) => ({
         rank: s.rank,
-        name: `${s.firstName} ${s.lastName}`.trim(),
+        name: titleCaseName(`${s.firstName} ${s.lastName}`.trim()),
         matricNumber: s.matricNumber,
         totalScore: s.totalScore,
         average: s.average,
@@ -87,12 +88,12 @@ export const getGlobalReport = async (req: Req, res: Response, next: NextFunctio
       passRate: data.passRate,
       averageScore: data.averageScore,
       bestStudent: {
-        name: `${(data.bestStudent?.studentId as any)?.firstName || ""} ${(data.bestStudent?.studentId as any)?.lastName || ""}`.trim() || "Unknown",
+        name: titleCaseName(`${(data.bestStudent?.studentId as any)?.firstName || ""} ${(data.bestStudent?.studentId as any)?.lastName || ""}`.trim()) || "Unknown",
         matricNumber: (data.bestStudent?.studentId as any)?.matricNumber,
         average: data.bestStudent?.average || 0,
       },
       lowestStudent: {
-        name: `${(data.worstStudent?.studentId as any)?.firstName || ""} ${(data.worstStudent?.studentId as any)?.lastName || ""}`.trim() || "Unknown",
+        name: titleCaseName(`${(data.worstStudent?.studentId as any)?.firstName || ""} ${(data.worstStudent?.studentId as any)?.lastName || ""}`.trim()) || "Unknown",
         matricNumber: (data.worstStudent?.studentId as any)?.matricNumber,
         average: data.worstStudent?.average || 0,
       },

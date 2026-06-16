@@ -12,6 +12,7 @@ import mailer from "../../service/mailer";
 import { User } from "../user/model";
 import { Settings } from "../settings/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
+import { titleCaseName } from "../../utilities/helpers";
 import Transaction, {
   TransactionType,
   PaymentMethod,
@@ -49,7 +50,7 @@ const normalizeOrder = async (order: ManualOrderType) => {
     .lean();
 
   const coordinatorName = coordinatorDoc
-    ? `${coordinatorDoc.firstName || ""} ${coordinatorDoc.lastName || ""}`.trim()
+    ? titleCaseName(`${coordinatorDoc.firstName || ""} ${coordinatorDoc.lastName || ""}`.trim())
     : order.coordinatorName;
 
   return {
@@ -197,7 +198,7 @@ const createOrderBase = async (
     coordinatorId,
     coordinatorEmail: coordinatorDoc.email,
     coordinatorName:
-      `${coordinatorDoc.firstName || ""} ${coordinatorDoc.lastName || ""}`.trim() ||
+      titleCaseName(`${coordinatorDoc.firstName || ""} ${coordinatorDoc.lastName || ""}`.trim()) ||
       coordinatorDoc.email,
     centerId,
     centerName: String(centerName).trim(),

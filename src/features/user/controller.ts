@@ -10,6 +10,7 @@ import {
   UserType,
 } from "./model";
 import response from "../../utilities/response";
+import { titleCaseName } from "../../utilities/helpers";
 import { deleteFile, fileUploader } from "../../middleware/file-handler";
 import { Schema } from "mongoose";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
@@ -236,7 +237,7 @@ export const updateProfile = async (
         "Welcome to School of Disciples – Complete Your Registration",
         {
           paymentLink: process.env.BASEURL + "/payment/" + token,
-          user: updatedUser.lastName + " " + updatedUser.firstName,
+          user: titleCaseName(`${updatedUser.firstName} ${updatedUser.lastName}`),
         },
         "link_to_payment",
       );

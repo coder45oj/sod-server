@@ -8,6 +8,7 @@ import { Settings } from "../settings/model";
 import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { parser, fileUploader } from "../../middleware/file-handler";
+import { titleCaseName } from "../../utilities/helpers";
 import Center from "../center/model";
 import mailer from "../../service/mailer";
 import Transaction, {
@@ -163,9 +164,9 @@ export const createZelleRemittance = async (
     // Notify admin of new Zelle remittance (fire-and-forget)
     try {
       const centerDoc = await Center.findById(centerId).lean();
-      const coordinatorName =
-        `${(req.user as any)?.firstName || ""} ${(req.user as any)?.lastName || ""}`.trim() ||
-        "Coordinator";
+      const rawName =
+        `${(req.user as any)?.firstName || ""} ${(req.user as any)?.lastName || ""}`.trim();
+      const coordinatorName = rawName ? titleCaseName(rawName) : "Coordinator";
       mailer(
         process.env.ADMIN_EMAIL || "",
         `New Zelle Remittance – ${(centerDoc as any)?.name || "Unknown Center"}`,

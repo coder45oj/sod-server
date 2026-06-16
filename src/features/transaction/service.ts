@@ -12,6 +12,7 @@ import { generateMatricNumber } from "../matric/service";
 import Remittance from "../remittance/model";
 import ManualOrder from "../manual-order/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
+import { titleCaseName } from "../../utilities/helpers";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -113,7 +114,7 @@ export const confirmTransaction = async (
       await mailer(
         creator.email,
         "Welcome Aboard – Your Matric Number Is Here",
-        { matricNumber, user: creator.firstName + " " + creator.lastName },
+        { matricNumber, user: titleCaseName(`${creator.firstName} ${creator.lastName}`) },
         "completed_registration"
       ).catch((err) => console.error("Reg confirmation email failed", err));
 
@@ -121,7 +122,7 @@ export const confirmTransaction = async (
         creator.email,
         "Your Payment Was Successful",
         {
-          name: creator.firstName + " " + creator.lastName,
+          name: titleCaseName(`${creator.firstName} ${creator.lastName}`),
           amount: (transaction.amount / 100).toFixed(2),
           ref: transaction._id.toString(),
           date: moment(transaction.createdAt).format("DD MMM, YYYY"),

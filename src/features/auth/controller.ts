@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { createUser } from "../user/service";
 import { User } from "../user/model";
 import response from "../../utilities/response";
+import { titleCaseName } from "../../utilities/helpers";
 import { createToken, verifyToken } from "../token/service";
 import mailer from "../../service/mailer";
 import { signJWT } from "../../utilities/JWT";
@@ -200,7 +201,7 @@ export const login = async (
     const userData = sanitizedUser
       ? shapeUserResponse(sanitizedUser.toObject())
       : null;
-    return response(res, 200, `Welcome ${sanitizedUser?.firstName}`, {
+    return response(res, 200, `Welcome ${titleCaseName(sanitizedUser?.firstName || "")}`, {
       token,
       user: userData
         ? {

@@ -15,13 +15,11 @@ export const userValidator = [
   body("firstName", "Fullname is required")
     .trim()
     .notEmpty()
-    .isString()
-    .toLowerCase(),
+    .isString(),
   body("lastName", "Username is required")
     .trim()
     .notEmpty()
-    .isString()
-    .toLowerCase(),
+    .isString(),
   body("email", "Email is required")
     .trim()
     .isEmail()
@@ -34,13 +32,11 @@ export const createUserValidator = [
   body("firstName", "Fullname is required")
     .trim()
     .notEmpty()
-    .isString()
-    .toLowerCase(),
+    .isString(),
   body("lastName", "Username is required")
     .trim()
     .notEmpty()
-    .isString()
-    .toLowerCase(),
+    .isString(),
   body("email", "Email is required")
     .trim()
     .isEmail()
@@ -50,8 +46,8 @@ export const createUserValidator = [
 ];
 
 export const updateUserValidator = [
-  body("firstName").optional().trim().isString().toLowerCase(),
-  body("lastName").optional().trim().isString().toLowerCase(),
+  body("firstName").optional().trim().isString(),
+  body("lastName").optional().trim().isString(),
   body("phone").optional().trim().isString(),
   body("address").optional().trim().isString(),
   body("state").optional().trim().isString(),
