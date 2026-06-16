@@ -22,6 +22,10 @@ export const getAllCenters = async (
   try {
     const { query, sort } = buildQueryOptions<CenterType>(req.query, [
       "name",
+      "shortCode",
+      "province",
+      "zone",
+      "zoneShortCode",
       "manager",
       "address",
       "city",
@@ -64,11 +68,15 @@ export const createCenter = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { name, address, city, state, postalCode, country, landmark, manager } =
+  const { name, shortCode, province, zone, zoneShortCode, address, city, state, postalCode, country, landmark, manager } =
     req.body;
   try {
     const newCenter = await Center.create({
       name,
+      shortCode,
+      province,
+      zone,
+      zoneShortCode,
       address,
       city,
       state,
@@ -88,12 +96,12 @@ export const updateCenter = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { name, address, city, state, postalCode, country, landmark } =
+  const { name, shortCode, province, zone, zoneShortCode, address, city, state, postalCode, country, landmark } =
     req.body;
   try {
     const updated = await Center.findByIdAndUpdate(
       req.params.id,
-      { name, address, city, state, postalCode, country, landmark },
+      { name, shortCode, province, zone, zoneShortCode, address, city, state, postalCode, country, landmark },
       { new: true },
     );
     if (!updated) return response(res, 404, "center not found");
