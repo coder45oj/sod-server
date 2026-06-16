@@ -22,6 +22,8 @@ export const createSession = async (req: Req, res: Response, next: NextFunction)
       return response(res, 409, `A session named "${name}" already exists`);
     }
 
+    const duplicateStartYear = await AcademicSession.findOne({ startYear }).lean();
+
     if (isCurrent) {
       await AcademicSession.updateMany({}, { isCurrent: false });
     }
@@ -60,6 +62,13 @@ export const createSession = async (req: Req, res: Response, next: NextFunction)
     }));
     await AcademicYear.create(years);
 
+    if (duplicateStartYear) {
+      return response(res, 201, "Session created", {
+        session,
+        warning: `Another session "${duplicateStartYear.name}" already has start year ${startYear}. This may cause ambiguity when linking students by admission year.`,
+      });
+    }
+
     response(res, 201, "Session created", session);
   } catch (err) {
     next(err);
@@ -75,6 +84,11 @@ export const updateSession = async (req: Req, res: Response, next: NextFunction)
       return response(res, 409, `A session named "${name}" already exists`);
     }
 
+    const duplicateStartYear = await AcademicSession.findOne({
+      startYear,
+      _id: { $ne: req.params.id },
+    }).lean();
+
     if (isCurrent) {
       await AcademicSession.updateMany({}, { isCurrent: false });
     }
@@ -84,6 +98,14 @@ export const updateSession = async (req: Req, res: Response, next: NextFunction)
       { new: true },
     );
     if (!updated) return response(res, 404, "Session not found");
+
+    if (duplicateStartYear) {
+      return response(res, 200, "Session updated", {
+        session: updated,
+        warning: `Another session "${duplicateStartYear.name}" already has start year ${startYear}. This may cause ambiguity when linking students by admission year.`,
+      });
+    }
+
     response(res, 200, "Session updated", updated);
   } catch (err) {
     next(err);

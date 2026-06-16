@@ -35,25 +35,42 @@ const resolveAcademicYear = async () => {
   }
 };
 
-const resolveAdmissionYear = async () => {
+const resolveAdmissionSession = async (): Promise<{
+  admissionSessionId?: string;
+  admissionYear: number;
+}> => {
   try {
     const now = new Date();
     let win = await Registration.findOne({
       startDate: { $lte: now },
       endDate: { $gte: now },
     })
-      .sort({ createdAt: -1 })
-      .lean();
+      .populate("sessionId")
+      .sort({ createdAt: -1 });
 
     if (!win) {
-      win = await Registration.findOne({}).sort({ createdAt: -1 }).lean();
+      win = await Registration.findOne({})
+        .populate("sessionId")
+        .sort({ createdAt: -1 });
     }
 
-    return win
-      ? new Date(win.startDate).getFullYear()
-      : new Date().getFullYear();
+    if (win) {
+      const populatedSession = win.sessionId as any;
+      if (populatedSession?._id) {
+        return {
+          admissionSessionId: populatedSession._id.toString(),
+          admissionYear: populatedSession.startYear,
+        };
+      }
+      return {
+        admissionSessionId: undefined,
+        admissionYear: new Date(win.startDate).getFullYear(),
+      };
+    }
+
+    return { admissionSessionId: undefined, admissionYear: new Date().getFullYear() };
   } catch {
-    return new Date().getFullYear();
+    return { admissionSessionId: undefined, admissionYear: new Date().getFullYear() };
   }
 };
 
@@ -68,8 +85,14 @@ export const createUser = async (
         ? userDetails.type
         : "user";
 
+    const resolved = await resolveAdmissionSession();
     const admissionYear =
-      userDetails.admissionYear ?? (await resolveAdmissionYear());
+      userDetails.admissionYear ?? resolved.admissionYear;
+    const admissionSessionId =
+      userDetails.admissionSessionId ??
+      (userDetails.admissionYear === undefined
+        ? resolved.admissionSessionId
+        : undefined);
     const academicYear =
       userType === "user"
         ? (userDetails.academicYear ?? (await resolveAcademicYear()))
@@ -86,6 +109,7 @@ export const createUser = async (
     const user = await Model.create({
       ...userDetails,
       admissionYear,
+      ...(admissionSessionId ? { admissionSessionId } : {}),
       ...(academicYear ? { academicYear } : {}),
     });
     return { status: true, message: "User created", data: user as UserType };

@@ -426,8 +426,6 @@ export const bulkUploadResults = async (
       );
     }
 
-    const session = await AcademicSession.findById(sessionId).select("endYear").lean();
-
     const results: any[] = [];
     const errors: any[] = [];
 
@@ -459,16 +457,6 @@ export const bulkUploadResults = async (
 
         if (!student) {
           errors.push({ row: i + 1, studentId, error: "Student not found" });
-          continue;
-        }
-
-        if (session && student.admissionYear && session.startYear &&
-            student.admissionYear !== session.startYear) {
-          errors.push({
-            row: i + 1,
-            studentId,
-            error: `Student admitted in ${student.admissionYear}, not in this session (${session.startYear})`,
-          });
           continue;
         }
 

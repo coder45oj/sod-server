@@ -107,6 +107,7 @@ export const fetchAllUsers = async (
       "address",
       "center",
       "admissionYear",
+      "admissionSessionId",
       "academicYear",
       "type",
     ]);
@@ -171,6 +172,7 @@ export const updateProfile = async (
       "matricNumber",
       "departmentCode",
       "admissionYear",
+      "admissionSessionId",
       "academicYear",
     ];
     const COORDINATOR_ONLY_FIELDS = [

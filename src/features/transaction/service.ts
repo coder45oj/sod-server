@@ -118,8 +118,13 @@ export const confirmTransaction = async (
   if (transaction.type === TransactionType.REGISTRATION) {
     // Student Registration flow
     if (creator && !creator.matricNumber) {
+      let matricYear = creator.admissionYear;
+      if (!matricYear && creator.admissionSessionId) {
+        const session = await AcademicSession.findById(creator.admissionSessionId).lean();
+        matricYear = session?.startYear;
+      }
       const matricNumber = await generateMatricNumber(
-        creator.admissionYear || new Date().getFullYear(),
+        matricYear || new Date().getFullYear(),
         creator.departmentCode || "SOD"
       );
       creator.matricNumber = matricNumber;

@@ -11,6 +11,7 @@ export const shapeUserResponse = (user: any) => {
     delete base.paymentStatus;
     delete base.matricNumber;
     delete base.admissionYear;
+    delete base.admissionSessionId;
     delete base.departmentCode;
   }
 

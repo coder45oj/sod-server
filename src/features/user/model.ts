@@ -34,6 +34,7 @@ export interface UserType extends Document {
   // Student specific root fields
   departmentCode?: string;
   admissionYear?: number;
+  admissionSessionId?: Schema.Types.ObjectId;
   academicYear?: string;
   matricNumber?: string;
   paymentStatus?: string;
@@ -123,6 +124,7 @@ export const User = model<UserType>("User", baseUserSchema);
 const studentSchema = new Schema({
   departmentCode: { type: String, default: "SOD" },
   admissionYear: Number,
+  admissionSessionId: { type: Schema.Types.ObjectId, ref: "AcademicSession", index: true },
   academicYear: { type: String, index: true },
   matricNumber: { type: String, sparse: true },
   paymentStatus: {
