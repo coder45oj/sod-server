@@ -66,11 +66,13 @@ export const getStudentPerformance = async (
 
 export const getYearPerformance = async (
   sessionId?: string,
+  centerId?: string,
 ): Promise<YearPerformanceSummary[]> => {
   const filter: any = {
     status: ResultStatus.PUBLISHED,
   };
   if (sessionId) filter.sessionId = sessionId;
+  if (centerId) filter.centerId = centerId;
 
   const results = await StudentResult.find(filter).lean();
 
@@ -117,11 +119,13 @@ export const getYearPerformance = async (
 
 export const getCenterPerformanceAnalytics = async (
   sessionId?: string,
+  centerId?: string,
 ): Promise<CenterPerformanceSummary[]> => {
   const filter: any = {
     status: ResultStatus.PUBLISHED,
   };
   if (sessionId) filter.sessionId = sessionId;
+  if (centerId) filter.centerId = centerId;
 
   const results = await StudentResult.find(filter).lean();
 

@@ -38,11 +38,25 @@ export const createSession = async (req: Req, res: Response, next: NextFunction)
       { endDate: now },
     );
 
-    const years = Array.from({ length: 10 }, (_, i) => ({
+    const yearDefs = [
+      { name: "Year 1", number: 1 },
+      { name: "Year 2", number: 2 },
+      { name: "Year 3", number: 3 },
+      { name: "Theory 1", number: 4 },
+      { name: "Year 4", number: 5 },
+      { name: "Year 5", number: 6 },
+      { name: "Year 6", number: 7 },
+      { name: "Theory 2", number: 8 },
+      { name: "Year 7", number: 9 },
+      { name: "Year 8", number: 10 },
+      { name: "Year 9", number: 11 },
+      { name: "Theory 3", number: 12 },
+      { name: "Year 10", number: 13 },
+    ];
+    const years = yearDefs.map((y) => ({
       sessionId: session._id,
-      name: `Year ${i + 1}`,
-      number: i + 1,
-      isCurrent: i === 0,
+      ...y,
+      isCurrent: y.number === 1,
     }));
     await AcademicYear.create(years);
 

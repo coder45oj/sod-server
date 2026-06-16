@@ -29,9 +29,8 @@ const TABLE_X = MARGIN;
 
 const COLUMNS: Column[] = [
   { label: "#", width: 30, align: "center" },
-  { label: "Year", width: 200, align: "left" },
+  { label: "Year", width: 270, align: "left" },
   { label: "Score", width: 70, align: "center" },
-  { label: "Grade", width: 70, align: "center" },
   { label: "Remark", width: 115, align: "left" },
 ];
 
@@ -460,7 +459,6 @@ export const generateReportCardPdf = (
       `${index + 1}`,
       capitalize(year.name),
       `${year.score}`,
-      year.grade || "—",
       year.remark || "",
     ]);
   });
@@ -468,14 +466,14 @@ export const generateReportCardPdf = (
   rowY = drawTableRow(
     document,
     rowY,
-    ["", "TOTAL", `${payload.totalScore}`, "", ""],
+    ["", "TOTAL", `${payload.totalScore}`, ""],
     true,
   );
 
   rowY = drawTableRow(
     document,
     rowY,
-    ["", "AVERAGE", `${payload.average.toFixed(1)}`, "", ""],
+    ["", "AVERAGE", `${payload.average.toFixed(1)}`, ""],
     true,
   );
 

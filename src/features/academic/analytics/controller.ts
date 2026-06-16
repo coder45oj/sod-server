@@ -28,9 +28,10 @@ export const getYearPerformanceAnalytics = async (
   next: NextFunction,
 ) => {
   try {
-    const { sessionId } = req.query;
+    const { sessionId, centerId } = req.query;
     const data = await getYearPerformance(
       sessionId as string | undefined,
+      centerId as string | undefined,
     );
     response(res, 200, "Year performance analytics", data);
   } catch (err) {
@@ -44,9 +45,10 @@ export const getSystemAnalytics = async (
   next: NextFunction,
 ) => {
   try {
-    const { sessionId } = req.query;
+    const { sessionId, centerId } = req.query;
     const centerData = await getCenterPerformanceAnalytics(
       sessionId as string | undefined,
+      centerId as string | undefined,
     );
     response(res, 200, "System analytics", centerData);
   } catch (err) {

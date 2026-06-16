@@ -17,6 +17,7 @@ export interface StudentResultType {
   centerId: mongoose.Types.ObjectId;
   sessionId: mongoose.Types.ObjectId;
   yearScores: YearScoreType[];
+  draftYearScores?: YearScoreType[];
   totalScore: number;
   average: number;
   status: ResultStatus;
@@ -41,6 +42,7 @@ const StudentResultSchema = new Schema<StudentResultDocument>(
     centerId: { type: Schema.Types.ObjectId, ref: "Center", required: true },
     sessionId: { type: Schema.Types.ObjectId, ref: "AcademicSession", required: true },
     yearScores: { type: [YearScoreSubSchema], default: [] },
+    draftYearScores: { type: [YearScoreSubSchema], default: undefined },
     totalScore: { type: Number, default: 0 },
     average: { type: Number, default: 0 },
     status: {
