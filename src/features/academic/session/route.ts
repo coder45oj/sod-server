@@ -12,7 +12,7 @@ import {
 import authenticator from "../../../middleware/authenticator";
 import adminOnly from "../../../middleware/adminOnly";
 import validateCoordinator from "../../../middleware/validateCoordinator";
-import { createSessionValidator, createYearValidator } from "./validator";
+import { createSessionValidator, updateSessionValidator, createYearValidator } from "./validator";
 import validator from "../../../middleware/validator";
 
 const router = express.Router();
@@ -24,7 +24,7 @@ router
 
 router
   .route("/:id")
-  .patch(authenticator, adminOnly, updateSession)
+  .patch(authenticator, adminOnly, updateSessionValidator, validator, updateSession)
   .delete(authenticator, adminOnly, deleteSession);
 
 router

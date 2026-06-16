@@ -1,4 +1,5 @@
 import { body } from "express-validator";
+import { isReasonableDateOfBirth, isReasonableBirthday } from "../../utilities/dateValidation";
 
 export const passwordValidator = [
   body("password", "Password is required")
@@ -55,7 +56,20 @@ export const updateUserValidator = [
   body("address").optional().trim().isString(),
   body("state").optional().trim().isString(),
   // body("description").optional().trim().isString(),
-  body("birthday").optional().isISO8601().toDate(),
+  body("birthday")
+    .optional()
+    .isISO8601()
+    .custom((value) => {
+      if (!isReasonableBirthday(value)) throw new Error("Birthday must be a realistic date in the past");
+      return true;
+    }),
+  body("intakeFormData.personalInfo.dateOfBirth")
+    .optional()
+    .isISO8601()
+    .custom((value) => {
+      if (!isReasonableDateOfBirth(value)) throw new Error("Date of birth must be a realistic past date and the student must be at least 15 years old");
+      return true;
+    }),
   // body("socialLinks.twitter").optional().trim().isString(),
   // body("socialLinks.instagram").optional().trim().isString(),
   // body("socialLinks.facebook").optional().trim().isString(),
