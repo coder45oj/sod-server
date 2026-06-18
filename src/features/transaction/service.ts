@@ -102,10 +102,30 @@ export const confirmTransaction = async (
         const session = await AcademicSession.findById(creator.admissionSessionId).lean();
         matricYear = session?.startYear;
       }
-      const matricNumber = await generateMatricNumber(
-        matricYear || new Date().getFullYear(),
-        creator.departmentCode || "SOD"
-      );
+      const finalYear = matricYear || new Date().getFullYear();
+
+      // Resolve center short codes and gender for the new matric format
+      let zoneShortCode = "XX";
+      let centerShortCode = "XX";
+      let genderCode = "X";
+      if (creator.center) {
+        const center = await Center.findById(creator.center).lean();
+        if (center) {
+          zoneShortCode = center.zoneShortCode || "XX";
+          centerShortCode = center.shortCode;
+        }
+      }
+      const rawGender = (creator as any)?.intakeFormData?.personalInfo?.gender;
+      if (rawGender === "male") genderCode = "M";
+      else if (rawGender === "female") genderCode = "F";
+
+      const matricNumber = await generateMatricNumber({
+        admissionYear: finalYear,
+        centerId: creator.center?.toString() || "none",
+        zoneShortCode,
+        centerShortCode,
+        genderCode,
+      });
       creator.matricNumber = matricNumber;
       creator.paymentStatus = "paid";
       await creator.save();
