@@ -24,14 +24,15 @@ export const updateSettings = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { registrationFee, manualOrderFee, zelleEmail, zelleName } = req.body;
+  const { registrationFee, manualOrderFee, zelleEmail, zelleName, manualOrderZelleEmail, manualOrderZelleName } = req.body;
 
   // At least one field must be provided
   const hasRegistrationFee = registrationFee !== undefined;
   const hasManualOrderFee = manualOrderFee !== undefined;
   const hasZelleUpdate = zelleEmail !== undefined || zelleName !== undefined;
+  const hasManualOrderZelleUpdate = manualOrderZelleEmail !== undefined || manualOrderZelleName !== undefined;
 
-  if (!hasRegistrationFee && !hasManualOrderFee && !hasZelleUpdate) {
+  if (!hasRegistrationFee && !hasManualOrderFee && !hasZelleUpdate && !hasManualOrderZelleUpdate) {
     return response(res, 400, "At least one setting field is required");
   }
 
@@ -56,6 +57,8 @@ export const updateSettings = async (
     if (hasManualOrderFee) settings.manualOrderFee = manualOrderFee;
     if (zelleEmail !== undefined) settings.zelleEmail = zelleEmail;
     if (zelleName !== undefined) settings.zelleName = zelleName;
+    if (manualOrderZelleEmail !== undefined) settings.manualOrderZelleEmail = manualOrderZelleEmail;
+    if (manualOrderZelleName !== undefined) settings.manualOrderZelleName = manualOrderZelleName;
 
     await settings.save();
     response(res, 200, "Settings updated successfully", settings);

@@ -275,12 +275,37 @@ export const createStripeManualOrder = async (
   }
 };
 
+export const getManualOrderZelleDetails = async (
+  _req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const settings = await Settings.findOne();
+    if (!settings?.manualOrderZelleEmail || !settings?.manualOrderZelleName) {
+      return response(res, 404, "Admin has not configured manual order Zelle payment details yet.");
+    }
+    response(res, 200, "Manual order Zelle details fetched", {
+      email: settings.manualOrderZelleEmail,
+      name: settings.manualOrderZelleName,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const createZelleManualOrder = async (
   req: Req,
   res: Response,
   next: NextFunction,
 ) => {
   try {
+    // Validate manual-order Zelle details exist
+    const settings = await Settings.findOne();
+    if (!settings?.manualOrderZelleEmail || !settings?.manualOrderZelleName) {
+      return response(res, 400, "Admin has not configured manual order Zelle payment details yet.");
+    }
+
     const result = await createOrderBase(
       req,
       res,

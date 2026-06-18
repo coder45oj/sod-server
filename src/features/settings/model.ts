@@ -5,6 +5,8 @@ export interface ISettings extends Document {
   manualOrderFee: number;
   zelleEmail?: string;
   zelleName?: string;
+  manualOrderZelleEmail?: string;
+  manualOrderZelleName?: string;
 }
 
 const settingsSchema = new Schema<ISettings>(
@@ -23,6 +25,12 @@ const settingsSchema = new Schema<ISettings>(
       type: String,
     },
     zelleName: {
+      type: String,
+    },
+    manualOrderZelleEmail: {
+      type: String,
+    },
+    manualOrderZelleName: {
       type: String,
     },
   },

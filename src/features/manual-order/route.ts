@@ -7,12 +7,14 @@ import {
   confirmManualOrder,
   createStripeManualOrder,
   createZelleManualOrder,
+  getManualOrderZelleDetails,
   getManualOrders,
   uploadManualOrderReceipt,
 } from "./controller";
 
 const router = Router();
 
+router.get("/zelle-details", authenticator, coordinatorOnly, getManualOrderZelleDetails);
 router.post("/stripe", authenticator, coordinatorOnly, createStripeManualOrder);
 router.post("/zelle", authenticator, coordinatorOnly, createZelleManualOrder);
 router.get("/", authenticator, getManualOrders);
