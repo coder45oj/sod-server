@@ -13,6 +13,7 @@ import response from "../../utilities/response";
 import { titleCaseName } from "../../utilities/helpers";
 import { deleteFile, fileUploader } from "../../middleware/file-handler";
 import { Schema } from "mongoose";
+import { AcademicSession } from "../academic/session/model";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { paginateQuery } from "../../utilities/pagination";
 import { resolveIntakeState, hasCompletedIntake } from "./intake";
@@ -112,6 +113,29 @@ export const fetchAllUsers = async (
       "academicYear",
       "type",
     ]);
+
+    // Backward compat: also match by admissionYear for users created before admissionSessionId was added
+    if (req.query.admissionSessionId) {
+      const session = await AcademicSession.findById(
+        req.query.admissionSessionId,
+      )
+        .select("startYear")
+        .lean();
+      if (session) {
+        delete query.admissionSessionId;
+        const sessionOr = [
+          { admissionSessionId: req.query.admissionSessionId as string },
+          { admissionYear: session.startYear },
+        ];
+        if (query.$or) {
+          query.$and = [{ $or: query.$or }, { $or: sessionOr }];
+          delete query.$or;
+        } else {
+          query.$or = sessionOr;
+        }
+      }
+    }
+
     const result = await paginateQuery(User, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
