@@ -29,17 +29,6 @@ export const createSession = async (req: Req, res: Response, next: NextFunction)
     }
     const session = await AcademicSession.create({ name, startYear, endYear, isCurrent });
 
-    // Close any currently open registration windows for other sessions immediately
-    const now = new Date();
-    await Registration.updateMany(
-      {
-        sessionId: { $ne: session._id },
-        startDate: { $lte: now },
-        endDate: { $gte: now },
-      },
-      { endDate: now },
-    );
-
     const yearDefs = [
       { name: "Year 1", number: 1 },
       { name: "Year 2", number: 2 },
@@ -114,20 +103,42 @@ export const updateSession = async (req: Req, res: Response, next: NextFunction)
 
 export const deleteSession = async (req: Req, res: Response, next: NextFunction) => {
   try {
-    const deleted = await AcademicSession.findByIdAndDelete(req.params.id);
-    if (!deleted) return response(res, 404, "Session not found");
-
-    // If the deleted session was current, fall back to the most recent remaining
-    if (deleted.isCurrent) {
-      const nextCurrent = await AcademicSession.findOne()
-        .sort({ startYear: -1 })
-        .lean();
-      if (nextCurrent) {
-        await AcademicSession.updateOne({ _id: nextCurrent._id }, { isCurrent: true });
-      }
+    const session = await AcademicSession.findById(req.params.id);
+    if (!session) return response(res, 404, "Session not found");
+    if (session.isCurrent) {
+      return response(res, 400, "Cannot delete the current academic session. Activate another session first.");
     }
 
+    await AcademicSession.findByIdAndDelete(req.params.id);
     response(res, 200, "Session deleted");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const activateSession = async (req: Req, res: Response, next: NextFunction) => {
+  try {
+    const session = await AcademicSession.findById(req.params.id);
+    if (!session) return response(res, 404, "Session not found");
+
+    // Unset current on all other sessions
+    await AcademicSession.updateMany({ _id: { $ne: session._id } }, { isCurrent: false });
+    // Mark this session as current
+    session.isCurrent = true;
+    await session.save();
+
+    // Close any currently open registration windows for other sessions
+    const now = new Date();
+    await Registration.updateMany(
+      {
+        sessionId: { $ne: session._id },
+        startDate: { $lte: now },
+        endDate: { $gte: now },
+      },
+      { endDate: now },
+    );
+
+    response(res, 200, "Session activated", session);
   } catch (err) {
     next(err);
   }

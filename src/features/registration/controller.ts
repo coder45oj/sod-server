@@ -18,29 +18,38 @@ export const setRegistrationWindow = async (
       return response(res, 400, "Start date must be before end date");
     }
 
-    // Close any existing window for this session and create a new one
+    // Check if a window already exists for this session (upsert tracking)
+    const existing = await Registration.findOne({ sessionId });
+
+    // Upsert: update existing window for this session, or create one
     const now = new Date();
+    let registration = await Registration.findOneAndUpdate(
+      { sessionId },
+      {
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        createdBy: req.user?._id,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+
+    // Close any future/active windows for other sessions
     await Registration.updateMany(
-      { sessionId, endDate: { $gte: now } },
+      { sessionId: { $ne: sessionId }, endDate: { $gte: now } },
       { endDate: now },
     );
 
-    const created = await Registration.create({
-      startDate: new Date(startDate),
-      endDate: new Date(endDate),
-      sessionId,
-      createdBy: req.user?._id,
-    });
-
-    const registration = await Registration.findById(created._id)
-      .populate("sessionId")
-      .populate("createdBy", "firstName lastName email");
+    registration = await (
+      await registration.populate("sessionId")
+    ).populate("createdBy", "firstName lastName email");
 
     return response(
       res,
-      201,
-      "Registration window created successfully",
-      registration ? registration.toJSON() : created,
+      existing ? 200 : 201,
+      existing
+        ? "Registration window updated"
+        : "Registration window created successfully",
+      registration.toJSON(),
     );
   } catch (error) {
     next(error);

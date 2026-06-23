@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  activateSession,
   getSessions,
   createSession,
   updateSession,
@@ -26,6 +27,8 @@ router
   .route("/:id")
   .patch(authenticator, adminOnly, updateSessionValidator, validator, updateSession)
   .delete(authenticator, adminOnly, deleteSession);
+
+router.patch("/:id/activate", authenticator, adminOnly, activateSession);
 
 router
   .route("/years")

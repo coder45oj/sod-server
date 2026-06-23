@@ -18,6 +18,7 @@ import { confirmTransaction } from "../transaction/service";
 import { createNotification } from "../notification/service";
 import { NotificationType } from "../notification/model";
 import ManualOrder from "../manual-order/model";
+import { AcademicSession } from "../academic/session/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
@@ -252,7 +253,16 @@ export const stripeWebhookHandler = async (
           stripeSessionId: session.id,
         });
 
-        const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
+        // Use the student's admission session (what they registered for), not the current academic session
+        let academicYear: string | undefined;
+        if (student.admissionSessionId) {
+          const admissionSession = await AcademicSession.findById(student.admissionSessionId).select("name").lean();
+          if (admissionSession) academicYear = admissionSession.name;
+        } else {
+          // Fallback for legacy users without admissionSessionId
+          const resolved = await resolveCurrentAcademicSession();
+          academicYear = resolved?.academicYear;
+        }
         if (!existingPayment) {
           await Payment.create({
             studentId: student?._id,
@@ -264,7 +274,7 @@ export const stripeWebhookHandler = async (
             paymentType: "registration",
             paidAt: new Date(),
             academicYear,
-            sessionId,
+            sessionId: student.admissionSessionId,
           });
         }
 
@@ -281,7 +291,7 @@ export const stripeWebhookHandler = async (
             stripeSessionId: session.id,
             zelleReceiptUrl: receiptUrl,
             academicYear,
-            sessionId,
+            sessionId: student.admissionSessionId,
           });
           await confirmTransaction(transaction._id.toString());
         }
