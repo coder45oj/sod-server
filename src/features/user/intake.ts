@@ -6,6 +6,20 @@ export type IntakeFormStatus =
 
 export type IntakeYesNo = "yes" | "no";
 
+export const HEIGHT_VALUES = [
+  `4'6" - 4'8"`,
+  `4'9" - 4'11"`,
+  `5'0" - 5'2"`,
+  `5'3" - 5'5"`,
+  `5'6" - 5'8"`,
+  `5'9" - 5'11"`,
+  `6'0" - 6'2"`,
+  `6'3" - 6'5"`,
+  `6'6" - 6'8"`,
+] as const;
+
+export type HeightValue = (typeof HEIGHT_VALUES)[number];
+
 export interface UserIntakeFormData {
   personalInfo?: {
     mailingCity?: string;
@@ -20,7 +34,7 @@ export interface UserIntakeFormData {
     homePhone?: string;
     officePhone?: string;
     email?: string;
-    height?: string;
+    height?: HeightValue;
   };
   spiritualExperience?: {
     bornAgain?: IntakeYesNo;

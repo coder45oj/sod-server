@@ -1,5 +1,6 @@
 import { body } from "express-validator";
 import { isReasonableDateOfBirth, isReasonableBirthday } from "../../utilities/dateValidation";
+import { HEIGHT_VALUES } from "./intake";
 
 export const passwordValidator = [
   body("password", "Password is required")
@@ -86,6 +87,9 @@ export const updateUserValidator = [
   body("intakeFormData.spiritualExperience.waterImmersionBaptized")
     .optional()
     .isIn(["yes", "no"]),
+  body("intakeFormData.personalInfo.height")
+    .optional()
+    .isIn([...HEIGHT_VALUES]),
   body("intakeFormData.employmentStatus.status")
     .optional()
     .isIn(["Employed", "Unemployed", "Retired"]),

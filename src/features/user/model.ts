@@ -1,6 +1,6 @@
 import mongoose, { Schema, model, Document } from "mongoose";
 import bcrypt from "bcryptjs";
-import { IntakeFormStatus, UserIntakeFormData } from "./intake";
+import { HEIGHT_VALUES, IntakeFormStatus, UserIntakeFormData } from "./intake";
 
 interface avatarObject {
   publicId: string;
@@ -161,7 +161,7 @@ const studentSchema = new Schema({
       homePhone: { type: String },
       officePhone: { type: String },
       email: { type: String },
-      height: { type: String },
+      height: { type: String, enum: [...HEIGHT_VALUES] },
       heightUnit: { type: String },
     },
     spiritualExperience: {
