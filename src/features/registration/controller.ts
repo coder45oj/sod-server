@@ -33,10 +33,11 @@ export const setRegistrationWindow = async (
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
-    // Close any future/active windows for other sessions
+    // Close any future/active windows for other sessions (no timestamps — updatedAt must stay frozen so sort by updatedAt returns the intended window)
     await Registration.updateMany(
       { sessionId: { $ne: sessionId }, endDate: { $gte: now } },
       { endDate: now },
+      { timestamps: false },
     );
 
     registration = await (
@@ -63,7 +64,7 @@ export const getRegistrationWindow = async (
 ) => {
   try {
     const registrationDoc = await Registration.findOne({})
-      .sort({ createdAt: -1 })
+      .sort({ updatedAt: -1 })
       .populate("sessionId")
       .populate("createdBy", "firstName lastName email");
 

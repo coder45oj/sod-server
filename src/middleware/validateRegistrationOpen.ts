@@ -9,7 +9,7 @@ export const validateRegistrationOpen = async (
 ) => {
   try {
     const registration = await Registration.findOne({})
-      .sort({ createdAt: -1 });
+      .sort({ updatedAt: -1 });
 
     if (!registration)
       return response(res, 403, "No registration window has been configured");
