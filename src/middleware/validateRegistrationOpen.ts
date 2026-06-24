@@ -14,6 +14,9 @@ export const validateRegistrationOpen = async (
     if (!registration)
       return response(res, 403, "No registration window has been configured");
 
+    if (Date.now() < registration.startDate.getTime())
+      return response(res, 403, "Registration window has not opened yet");
+
     if (Date.now() > registration.endDate.getTime())
       return response(res, 403, "Registration window is now closed");
 
