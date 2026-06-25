@@ -2,15 +2,16 @@ import mongoose, { Schema, Document, Model } from "mongoose";
 export interface CenterType {
   name: string;
   shortCode: string;
-  province?: string;
-  zone?: string;
-  zoneShortCode?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  postalCode?: string;
-  country?: string;
-  landmark?: string;
+  region: string;
+  province: string;
+  zone: string;
+  zoneShortCode: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  landmark: string;
   manager?: mongoose.Types.ObjectId | null;
 }
 
@@ -20,15 +21,16 @@ const CenterSchema = new Schema<CenterDocument>(
   {
     name: { type: String, required: true },
     shortCode: { type: String, required: true, trim: true, uppercase: true, match: [/^\S+$/, "Short code cannot contain spaces"] },
-    province: { type: String },
-    zone: { type: String },
-    zoneShortCode: { type: String, trim: true, uppercase: true, match: [/^\S*$/, "Zone short code cannot contain spaces"] },
-    address: { type: String },
-    city: { type: String },
-    state: { type: String },
-    postalCode: { type: String },
-    country: { type: String },
-    landmark: { type: String },
+    region: { type: String, required: true },
+    province: { type: String, required: true },
+    zone: { type: String, required: true },
+    zoneShortCode: { type: String, required: true, trim: true, uppercase: true, match: [/^\S*$/, "Zone short code cannot contain spaces"] },
+    address: { type: String, required: true },
+    city: { type: String, required: true },
+    state: { type: String, required: true },
+    postalCode: { type: String, required: true },
+    country: { type: String, required: true },
+    landmark: { type: String, required: true },
     manager: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true },
