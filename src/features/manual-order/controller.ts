@@ -60,12 +60,13 @@ const normalizeOrder = async (order: ManualOrderType) => {
   };
 };
 
-const sendCoordinatorReceipt = async (order: ManualOrderType) => {
+const sendCoordinatorReceipt = async (order: ManualOrderType, firstName?: string) => {
   try {
     await mailer(
       order.coordinatorEmail,
       "Manual Books Order Confirmation",
       {
+        firstName: firstName || "",
         name: order.coordinatorName,
         centerName: order.centerName,
         zone: order.zone,
@@ -257,7 +258,7 @@ export const createStripeManualOrder = async (
     order.stripeSessionId = session.id;
     await order.save();
 
-    await sendCoordinatorReceipt(order);
+    await sendCoordinatorReceipt(order, (req.user as any)?.firstName);
     await notifyAdmin(order);
 
     await createNotification({
@@ -328,7 +329,7 @@ export const createZelleManualOrder = async (
       metadata: { orderId: order._id.toString() },
     });
 
-    await sendCoordinatorReceipt(order);
+    await sendCoordinatorReceipt(order, (req.user as any)?.firstName);
     await notifyAdmin(order);
 
     return response(res, 201, "Manual order submitted successfully", {
@@ -441,7 +442,8 @@ export const confirmManualOrder = async (
       );
     }
 
-    await sendCoordinatorReceipt(order);
+    const coordUser = await User.findById(order.coordinatorId).select("firstName").lean();
+    await sendCoordinatorReceipt(order, (coordUser as any)?.firstName);
     return response(res, 200, "Manual order confirmed successfully", {
       order,
     });

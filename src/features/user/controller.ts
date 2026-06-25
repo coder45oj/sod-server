@@ -261,6 +261,7 @@ export const updateProfile = async (
         "Welcome to School of Disciples – Complete Your Registration",
         {
           paymentLink: process.env.BASEURL + "/payment/" + token,
+          firstName: titleCaseName(updatedUser.firstName),
           user: titleCaseName(`${updatedUser.firstName} ${updatedUser.lastName}`),
         },
         "link_to_payment",

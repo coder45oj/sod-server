@@ -1,80 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Make Payment</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .container {
-            max-width: 700px;
-            margin: auto;
-            border: 1px solid gray;
-        }
-
-        .header {
-            padding: 32px;
-            background-color: #235a23;
-        }
-
-        .header-text {
-            text-align: center;
-            font-size: 40px;
-            font-weight: bold;
-            color: bisque;
-            text-transform: capitalize;
-        }
-
-        .email-body {
-            padding: 32px;
-        }
-
-        .article {
-            display: flex;
-            align-items: center;
-        }
-
-        .article .title {
-            margin-right: 32px;
-        }
-
-        .article .body {
-            font-weight: bold;
-        }
-
-        .border-b {
-            border-bottom: 2px solid rgba(173, 170, 170, 0.466);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School of Disciples</title>
+  <style>
+    body { margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f4f6fb; }
+    .wrapper { max-width: 600px; margin: 32px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .header { background: linear-gradient(135deg, #001F54 0%, #001EC5 100%); padding: 28px 32px; text-align: center; }
+    .header h1 { margin: 0; color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .body { padding: 32px; }
+    .body p { color: #374151; font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
+    .cta { text-align: center; margin: 28px 0; }
+    .cta a { display: inline-block; background: linear-gradient(135deg, #001F54 0%, #001EC5 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+    .footer { background: #F8FAFC; padding: 20px 32px; text-align: center; border-top: 1px solid #E5E7EB; }
+    .footer p { color: #9CA3AF; font-size: 12px; margin: 0; }
+  </style>
 </head>
-
 <body>
-    <div class="container">
-        <div class="header">
-            <p class="header-text">
-                School of disciples
-            </p>
-        </div>
-        <div class="email-body">
-            <p>Hi {{data.user}},</p>
-            <p>Welcome to School of Disciples! Your account has been created successfully.</p>
-            <p>To finalize your registration, please complete your payment. Once your payment is confirmed, you'll
-                receive your matriculation number and full access to your student dashboard.</p>
-            <p>
-                <b>Next Step:</b><br>
-                Click the button below to proceed with payment.
-            </p>
-            <a href={{data.paymentLink}}>Complete Payment Now</a>
-            <p>If you have any questions, feel free to reply to this email.</p>
-            <br>
-            <p>Thank you,</p>
-            <p>The School of Disciples Team</p>
-        </div>
+  <div class="wrapper">
+    <div class="header"><h1>School of Disciples</h1></div>
+    <div class="body">
+      <p>Hi {{data.firstName}},</p>
+      <p>Welcome to School of Disciples! Your account has been created successfully.</p>
+      <p>To finalize your registration, please complete your payment. Once your payment is confirmed, you will receive your matriculation number and full access to your student dashboard.</p>
+      <p><strong>Next Step:</strong><br />Click the button below to proceed with payment.</p>
+      <div class="cta"><a href="{{data.paymentLink}}">Complete Payment Now</a></div>
+      <p>If you have any questions, feel free to reply to this email.</p>
+      <p>Thank you,<br />The School of Disciples Team</p>
     </div>
+    <div class="footer">
+      <p>School of Disciples &bull; Do not reply to this email</p>
+    </div>
+  </div>
 </body>
-
 </html>

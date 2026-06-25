@@ -134,7 +134,11 @@ export const confirmTransaction = async (
       await mailer(
         creator.email,
         "Welcome Aboard – Your Matric Number Is Here",
-        { matricNumber, user: titleCaseName(`${creator.firstName} ${creator.lastName}`) },
+        {
+          matricNumber,
+          firstName: titleCaseName(creator.firstName),
+          user: titleCaseName(`${creator.firstName} ${creator.lastName}`),
+        },
         "completed_registration"
       ).catch((err) => console.error("Reg confirmation email failed", err));
 
@@ -142,6 +146,7 @@ export const confirmTransaction = async (
         creator.email,
         "Your Payment Was Successful",
         {
+          firstName: titleCaseName(creator.firstName),
           name: titleCaseName(`${creator.firstName} ${creator.lastName}`),
           amount: (transaction.amount / 100).toFixed(2),
           ref: transaction._id.toString(),

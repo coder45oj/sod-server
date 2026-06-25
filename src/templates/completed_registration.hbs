@@ -1,89 +1,44 @@
+<!DOCTYPE html>
 <html lang="en">
-
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      }
-
-      .container {
-        max-width: 700px;
-        margin: auto;
-        border: 1px solid gray;
-      }
-
-      .header {
-        padding: 32px;
-        background-color: #235a23;
-      }
-
-      .header-text {
-        text-align: center;
-        font-size: 40px;
-        font-weight: bold;
-        color: bisque;
-        text-transform: capitalize;
-      }
-
-      .email-body {
-        padding: 32px;
-      }
-
-      .article {
-        display: flex;
-        align-items: center;
-      }
-
-      .article .title {
-        margin-right: 32px;
-      }
-
-      .article .body {
-        font-weight: bold;
-      }
-
-      .border-b {
-        border-bottom: 2px solid rgba(173, 170, 170, 0.466);
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="container">
-      <div class="header">
-        <p class="header-text">
-          School of disciples
-        </p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School of Disciples</title>
+  <style>
+    body { margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f4f6fb; }
+    .wrapper { max-width: 600px; margin: 32px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .header { background: linear-gradient(135deg, #001F54 0%, #001EC5 100%); padding: 28px 32px; text-align: center; }
+    .header h1 { margin: 0; color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .body { padding: 32px; }
+    .body p { color: #374151; font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
+    .detail-card { background: #F8FAFF; border: 1px solid #D4CAFE; border-radius: 8px; padding: 20px; margin: 20px 0; }
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #E8ECFC; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: #6B7280; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .detail-value { color: #001F54; font-size: 14px; font-weight: 600; text-align: right; }
+    .footer { background: #F8FAFC; padding: 20px 32px; text-align: center; border-top: 1px solid #E5E7EB; }
+    .footer p { color: #9CA3AF; font-size: 12px; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header"><h1>School of Disciples</h1></div>
+    <div class="body">
+      <p>Hi {{data.firstName}},</p>
+      <p>Congratulations! Your registration is now complete, and we are excited to officially welcome you to School of Disciples.</p>
+      <p>Here are your details:</p>
+      <div class="detail-card">
+        <div class="detail-row"><span class="detail-label">Matric Number</span><span class="detail-value">{{data.matricNumber}}</span></div>
+        <div class="detail-row"><span class="detail-label">Full Name</span><span class="detail-value">{{data.user}}</span></div>
+        <div class="detail-row"><span class="detail-label">Program</span><span class="detail-value">School of Disciples</span></div>
       </div>
-      <div class="email-body">
-        <p>Hi {{data.user}},</p>
-        <p>Congratulations! Your registration is now complete, and we’re excited
-          to officially welcome you to School Of Disciples.</p>
-        <p>Here are your details:</p>
-        <div class="article border-b">
-          <p class="title">Matric Number:</p>
-          <p class="body">{{data.matricNumber}}</p>
-        </div>
-        <div class="article border-b">
-          <p class="title">Full Name:</p>
-          <p class="body">{{data.user}}</p>
-        </div>
-        <div class="article border-b">
-          <p class="title">Program</p>
-          <p class="body">School of Disciples</p>
-        </div>
-        <p>Please keep your matric number safe as it will be used throughout
-          your academic journey.
-        </p>
-        <p>Once again, welcome to the family!</p>
-        <p>Warm regards,</p>
-        <p>School of Disciples</p>
-      </div>
+      <p>Please keep your matric number safe as it will be used throughout your academic journey.</p>
+      <p>Once again, welcome to the family!</p>
+      <p>Warm regards,<br />School of Disciples</p>
     </div>
-
-  </body>
-
+    <div class="footer">
+      <p>School of Disciples &bull; Do not reply to this email</p>
+    </div>
+  </div>
+</body>
 </html>

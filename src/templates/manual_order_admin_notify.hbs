@@ -1,77 +1,52 @@
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>New Manual Books Order</title>
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      }
-      .container {
-        max-width: 700px;
-        margin: auto;
-        border: 1px solid #d1d5db;
-      }
-      .header {
-        padding: 28px;
-        background: linear-gradient(135deg, #7c2d12 0%, #dc2626 100%);
-      }
-      .header-text {
-        text-align: center;
-        font-size: 30px;
-        font-weight: bold;
-        color: #fff;
-      }
-      .email-body {
-        padding: 28px;
-      }
-      .article {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        border-bottom: 1px solid rgba(173, 170, 170, 0.35);
-        padding: 10px 0;
-      }
-      .title {
-        font-weight: 700;
-      }
-      .body {
-        text-align: right;
-      }
-      .cta {
-        display: inline-block;
-        margin-top: 18px;
-        padding: 12px 18px;
-        background: #001f54;
-        color: #fff !important;
-        text-decoration: none;
-        border-radius: 8px;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <div class="header">
-        <p class="header-text">New Manuals Order</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School of Disciples</title>
+  <style>
+    body { margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f4f6fb; }
+    .wrapper { max-width: 600px; margin: 32px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .header { background: linear-gradient(135deg, #7c2d12 0%, #dc2626 100%); padding: 28px 32px; text-align: center; }
+    .header h1 { margin: 0; color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .body { padding: 32px; }
+    .body p { color: #374151; font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
+    .detail-card { background: #FFF8F8; border: 1px solid #FECACA; border-radius: 8px; padding: 20px; margin: 20px 0; }
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #FEE2E2; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: #6B7280; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .detail-value { color: #7c2d12; font-size: 14px; font-weight: 600; text-align: right; }
+    .cta { text-align: center; margin: 28px 0 8px; }
+    .cta a { display: inline-block; background: linear-gradient(135deg, #001F54 0%, #001EC5 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+    .footer { background: #F8FAFC; padding: 20px 32px; text-align: center; border-top: 1px solid #E5E7EB; }
+    .footer p { color: #9CA3AF; font-size: 12px; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header"><h1>New Manuals Order</h1></div>
+    <div class="body">
+      <p>A new manuals order has been placed by <strong>{{data.name}}</strong>.</p>
+      <div class="detail-card">
+        <div class="detail-row"><span class="detail-label">Coordinator</span><span class="detail-value">{{data.name}}</span></div>
+        <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">{{data.email}}</span></div>
+        <div class="detail-row"><span class="detail-label">Center</span><span class="detail-value">{{data.centerName}}</span></div>
+        <div class="detail-row"><span class="detail-label">Zone</span><span class="detail-value">{{data.zone}}</span></div>
+        <div class="detail-row"><span class="detail-label">Phone</span><span class="detail-value">{{data.phone}}</span></div>
+        <div class="detail-row"><span class="detail-label">Zonal/Regional Coordinator</span><span class="detail-value">{{data.zonalCoordinatorName}}</span></div>
+        <div class="detail-row"><span class="detail-label">Quantity</span><span class="detail-value">{{data.quantity}}</span></div>
+        <div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value">{{data.amount}}</span></div>
+        <div class="detail-row"><span class="detail-label">Mailing Address</span><span class="detail-value">{{data.mailingAddress}}</span></div>
+        <div class="detail-row"><span class="detail-label">Concerns</span><span class="detail-value">{{data.concerns}}</span></div>
+        <div class="detail-row"><span class="detail-label">Payment Method</span><span class="detail-value">{{data.paymentMethod}}</span></div>
+        <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value">{{data.status}}</span></div>
+        <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">{{data.date}}</span></div>
       </div>
-      <div class="email-body">
-        <p>A new manuals order has been placed.</p>
-        <div class="article"><p class="title">Coordinator</p><p class="body">{{data.name}}</p></div>
-        <div class="article"><p class="title">Email</p><p class="body">{{data.email}}</p></div>
-        <div class="article"><p class="title">Center</p><p class="body">{{data.centerName}}</p></div>
-        <div class="article"><p class="title">Zone</p><p class="body">{{data.zone}}</p></div>
-        <div class="article"><p class="title">Phone</p><p class="body">{{data.phone}}</p></div>
-        <div class="article"><p class="title">SOD Zonal/Regional Coordinator</p><p class="body">{{data.zonalCoordinatorName}}</p></div>
-        <div class="article"><p class="title">Quantity</p><p class="body">{{data.quantity}}</p></div>
-        <div class="article"><p class="title">Amount</p><p class="body">{{data.amount}}</p></div>
-        <div class="article"><p class="title">Mailing Address</p><p class="body">{{data.mailingAddress}}</p></div>
-        <div class="article"><p class="title">Concerns</p><p class="body">{{data.concerns}}</p></div>
-        <div class="article"><p class="title">Payment Method</p><p class="body">{{data.paymentMethod}}</p></div>
-        <div class="article"><p class="title">Status</p><p class="body">{{data.status}}</p></div>
-        <div class="article"><p class="title">Date</p><p class="body">{{data.date}}</p></div>
-        <a class="cta" href="{{data.dashboardUrl}}">Open Dashboard</a>
-      </div>
+      <div class="cta"><a href="{{data.dashboardUrl}}">Open Dashboard</a></div>
     </div>
-  </body>
+    <div class="footer">
+      <p>School of Disciples Admin Notification &bull; Do not reply to this email</p>
+    </div>
+  </div>
+</body>
 </html>
