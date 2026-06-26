@@ -123,8 +123,9 @@ export const activateSession = async (req: Req, res: Response, next: NextFunctio
 
     // Unset current on all other sessions
     await AcademicSession.updateMany({ _id: { $ne: session._id } }, { isCurrent: false });
-    // Mark this session as current
+    // Mark this session as current and record activation timestamp
     session.isCurrent = true;
+    session.activatedAt = session.activatedAt || new Date();
     await session.save();
 
     // Close any currently open registration windows for other sessions

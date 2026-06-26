@@ -79,6 +79,19 @@ export const createResult = async (
     const { studentId, sessionId, yearScores } = req.body;
     const centerId = req.body.centerId || req.user?.center;
 
+    const session = await AcademicSession.findById(sessionId);
+    if (!session) return response(res, 404, "Session not found");
+    if (!session.isCurrent && !session.activatedAt) {
+      const hasResults = await StudentResult.exists({ sessionId });
+      if (!hasResults) return response(res, 400, "Results can only be managed for an active or previously active session");
+    }
+
+    const student = await User.findById(studentId).lean();
+    if (!student) return response(res, 404, "Student not found");
+    if (student.admissionSessionId && student.admissionSessionId.toString() !== sessionId) {
+      return response(res, 400, "Student is not registered for this session");
+    }
+
     const enriched = yearScores.map((s: any) => ({
       ...s,
       remark: computeRemark(s.score),
@@ -120,6 +133,21 @@ export const updateResult = async (
   try {
     const result = await StudentResult.findById(req.params.id);
     if (!result) return response(res, 404, "Result not found");
+
+    const targetSessionId = req.body.sessionId || result.sessionId;
+    const session = await AcademicSession.findById(targetSessionId);
+    if (!session) return response(res, 404, "Session not found");
+    if (!session.isCurrent && !session.activatedAt) {
+      const hasResults = await StudentResult.exists({ sessionId: targetSessionId });
+      if (!hasResults) return response(res, 400, "Results can only be managed for an active or previously active session");
+    }
+
+    if (req.body.sessionId) {
+      const student = await User.findById(result.studentId).lean();
+      if (student?.admissionSessionId && student.admissionSessionId.toString() !== req.body.sessionId) {
+        return response(res, 400, "Student is not registered for this session");
+      }
+    }
 
     if (req.body.yearScores) {
       if (result.status === ResultStatus.PUBLISHED) {
@@ -206,6 +234,13 @@ export const publishResults = async (
   try {
     const { sessionId } = req.body;
     const centerId = req.body.centerId || req.user?.center;
+
+    const session = await AcademicSession.findById(sessionId);
+    if (!session) return response(res, 404, "Session not found");
+    if (!session.isCurrent && !session.activatedAt) {
+      const hasResults = await StudentResult.exists({ sessionId });
+      if (!hasResults) return response(res, 400, "Results can only be managed for an active or previously active session");
+    }
 
     const candidates = await StudentResult.find({
       centerId,
@@ -390,6 +425,13 @@ export const bulkUploadResults = async (
       return response(res, 400, "sessionId is required");
     }
 
+    const session = await AcademicSession.findById(sessionId);
+    if (!session) return response(res, 404, "Session not found");
+    if (!session.isCurrent && !session.activatedAt) {
+      const hasResults = await StudentResult.exists({ sessionId });
+      if (!hasResults) return response(res, 400, "Results can only be managed for an active or previously active session");
+    }
+
     const years = await AcademicYear.find({ sessionId })
       .select("name number")
       .sort({ number: 1 })
@@ -465,6 +507,15 @@ export const bulkUploadResults = async (
             row: i + 1,
             studentId,
             error: "Student does not belong to your center",
+          });
+          continue;
+        }
+
+        if (student.admissionSessionId && student.admissionSessionId.toString() !== sessionId) {
+          errors.push({
+            row: i + 1,
+            studentId,
+            error: "Student is not registered for this session",
           });
           continue;
         }

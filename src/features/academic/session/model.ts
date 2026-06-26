@@ -5,6 +5,7 @@ export interface AcademicSessionType {
   startYear: number;
   endYear: number;
   isCurrent: boolean;
+  activatedAt?: Date;
 }
 
 export interface AcademicSessionDocument extends Document, AcademicSessionType {}
@@ -15,6 +16,7 @@ const AcademicSessionSchema = new Schema<AcademicSessionDocument>(
     startYear: { type: Number, required: true },
     endYear: { type: Number, required: true },
     isCurrent: { type: Boolean, default: false },
+    activatedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
