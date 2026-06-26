@@ -24,15 +24,22 @@ export const inviteCoordinator = async (
     if (!center) return response(res, 404, "Center not found");
     if (center.manager) return response(res, 409, "Center already has a coordinator");
 
+    const existing = await User.findOne({ email });
+
+    // If this email already has a pending invite for a different center, block it
+    if (existing && !existing.emailVerified && existing.center && existing.center.toString() !== centerId) {
+      return response(res, 409, "Coordinator already has a pending invite for a different center. Rescind the previous invite first.");
+    }
+
+    // Check that no other email has a pending invite for this same center
     const pendingInvite = await User.findOne({
       type: "coordinator",
       center: centerId,
       deactivated: true,
       emailVerified: false,
+      email: { $ne: email },
     });
     if (pendingInvite) return response(res, 409, "A pending invite already exists for this center. Rescind it first.");
-
-    const existing = await User.findOne({ email });
 
     if (existing && existing.emailVerified) {
       return response(res, 400, "user already exists and is verified");
@@ -113,7 +120,7 @@ export const deleteInvite = async (
     }
 
     // Delete associated tokens
-    await Token.deleteMany({ owner: user._id, type: "acceptInvite" });
+    await Token.deleteMany({ user: user._id, type: "acceptInvite" });
 
     // Delete the user record
     await User.findByIdAndDelete(id);
@@ -133,7 +140,7 @@ export const acceptInvite = async (
   const { firstName, lastName, email, password } = req.body;
 
   try {
-    const foundToken = await verifyToken(token, email, "acceptInvite");
+    const foundToken = await verifyToken(token, email, "acceptInvite", null, true);
 
     if (!foundToken.data) {
       if (foundToken.message === "Expired Token") {
@@ -148,30 +155,44 @@ export const acceptInvite = async (
     const user = await User.findOne({ _id: foundToken.data._id });
     if (!user) return response(res, 400, "Invalid or expired token");
 
-    // update center
-    const assignedCenter = await Center.findById(user.center);
-    if (assignedCenter && assignedCenter.manager && assignedCenter.manager.toString() !== user._id.toString()) {
-      return response(res, 409, "Center already has a different coordinator");
+    const session = await mongoose.startSession();
+
+    try {
+      await session.withTransaction(async () => {
+        const assignedCenter = await Center.findById(user.center).session(session);
+        if (assignedCenter && assignedCenter.manager && assignedCenter.manager.toString() !== user._id.toString()) {
+          const err = new Error("Center already has a different coordinator");
+          (err as any).statusCode = 409;
+          throw err;
+        }
+        if (assignedCenter) {
+          assignedCenter.manager = user._id as any;
+          await assignedCenter.save({ session });
+        }
+
+        user.firstName = firstName;
+        user.lastName = lastName;
+        user.password = password;
+        user.emailVerified = true;
+        user.status = "active";
+        user.deactivated = false;
+        user.coordinatorAssignedAt = user.coordinatorAssignedAt || new Date();
+        user.coordinatorUnassignedAt = null;
+        user.coordinatorUnassignedReason = null;
+        user.unassignedAt = null;
+
+        await user.save({ session });
+
+        await Token.deleteMany({ user: user._id, type: "acceptInvite" }).session(session);
+      });
+
+      response(res, 200, "Invite accepted. Account setup is complete");
+    } catch (err: any) {
+      const statusCode = err?.statusCode || 400;
+      return response(res, statusCode, err.message || "Failed to accept invite");
+    } finally {
+      session.endSession();
     }
-    if (assignedCenter) {
-      assignedCenter.manager = user._id as any;
-      await assignedCenter.save();
-    }
-
-    user.firstName = firstName;
-    user.lastName = lastName;
-    user.password = password;
-    user.emailVerified = true;
-    user.status = "active";
-    user.deactivated = false;
-    user.coordinatorAssignedAt = user.coordinatorAssignedAt || new Date();
-    user.coordinatorUnassignedAt = null;
-    user.coordinatorUnassignedReason = null;
-    user.unassignedAt = null;
-
-    await user.save();
-
-    response(res, 200, "Invite accepted. Account setup is complete");
   } catch (err) {
     next(err);
   }

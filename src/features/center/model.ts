@@ -11,7 +11,6 @@ export interface CenterType {
   state: string;
   postalCode: string;
   country: string;
-  landmark: string;
   manager?: mongoose.Types.ObjectId | null;
 }
 
@@ -30,7 +29,6 @@ const CenterSchema = new Schema<CenterDocument>(
     state: { type: String, required: true },
     postalCode: { type: String, required: true },
     country: { type: String, required: true },
-    landmark: { type: String, required: true },
     manager: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true },

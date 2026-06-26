@@ -47,7 +47,8 @@ export const verifyToken = async (
   token: string,
   email: string,
   type: string,
-  password = null
+  password = null,
+  skipDelete = false
 ): Promise<serviceReturnType> => {
   try {
     const date: number = new Date().getTime();
@@ -62,13 +63,15 @@ export const verifyToken = async (
       return { status: false, message: "Invalid Token", data: null };
     if (date > foundToken.expiresAt.getTime())
       return { status: false, message: "Expired Token", data: null };
-    await Token.deleteMany({ user: user._id, type });
-    type === "verifyEmail"
-      ? (user.emailVerified = true)
-      : type === "resetPassword" && password !== null
-      ? (user.password = password)
-      : "";
-    await user.save();
+    if (!skipDelete) {
+      await Token.deleteMany({ user: user._id, type });
+      type === "verifyEmail"
+        ? (user.emailVerified = true)
+        : type === "resetPassword" && password !== null
+        ? (user.password = password)
+        : "";
+      await user.save();
+    }
     return { status: true, message: "Token Verified", data: user };
   } catch (error: any) {
     return { status: false, message: error.message, data: error };

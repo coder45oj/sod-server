@@ -26,7 +26,6 @@ export const createCenterValidator = [
   body("state").trim().notEmpty().withMessage("State is required"),
   body("postalCode").trim().notEmpty().withMessage("Postal code is required"),
   body("country").trim().notEmpty().withMessage("Country is required"),
-  body("landmark").trim().notEmpty().withMessage("Landmark is required"),
 ];
 
 export const updateCenterValidator = [
@@ -55,5 +54,4 @@ export const updateCenterValidator = [
   body("state").optional().trim().notEmpty().withMessage("State cannot be empty"),
   body("postalCode").optional().trim().notEmpty().withMessage("Postal code cannot be empty"),
   body("country").optional().trim().notEmpty().withMessage("Country cannot be empty"),
-  body("landmark").optional().trim().notEmpty().withMessage("Landmark cannot be empty"),
 ];

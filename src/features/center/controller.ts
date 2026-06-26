@@ -33,7 +33,7 @@ export const getAllCenters = async (
       "state",
       "postalCode",
       "country",
-      "landmark",
+
     ]);
     const result = await paginateQuery(Center, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
@@ -69,7 +69,7 @@ export const createCenter = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { name, shortCode, region, province, zone, zoneShortCode, address, city, state, postalCode, country, landmark, manager } =
+  const { name, shortCode, region, province, zone, zoneShortCode, address, city, state, postalCode, country, manager } =
     req.body;
   try {
     const newCenter = await Center.create({
@@ -84,7 +84,6 @@ export const createCenter = async (
       state,
       postalCode,
       country,
-      landmark,
       manager,
     });
     response(res, 201, "center created", newCenter);
@@ -98,12 +97,12 @@ export const updateCenter = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { name, shortCode, region, province, zone, zoneShortCode, address, city, state, postalCode, country, landmark } =
+  const { name, shortCode, region, province, zone, zoneShortCode, address, city, state, postalCode, country } =
     req.body;
   try {
     const updated = await Center.findByIdAndUpdate(
       req.params.id,
-      { name, shortCode, region, province, zone, zoneShortCode, address, city, state, postalCode, country, landmark },
+      { name, shortCode, region, province, zone, zoneShortCode, address, city, state, postalCode, country },
       { new: true },
     );
     if (!updated) return response(res, 404, "center not found");
