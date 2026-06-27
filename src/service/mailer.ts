@@ -32,17 +32,17 @@ transporter.use(
     },
     viewPath: templatesPath,
     extName: ".hbs",
-  })
+  }),
 );
 
 const mailer = async (
   to: string,
   subject: string,
   contextData: object,
-  templateName: string
+  templateName: string,
 ) => {
   const mailOptions = {
-    from: process.env.MAIL_SENDER,
+    from: `SOD ${process.env.MAIL_SENDER}`,
     to,
     subject,
     template: templateName,
@@ -60,4 +60,4 @@ const mailer = async (
   }
 };
 
-export default mailer
+export default mailer;
