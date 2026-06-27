@@ -36,17 +36,22 @@ export const createTransaction = async (data: {
   stripePaymentIntentId?: string;
   zelleReceiptUrl?: string;
   metadata?: Record<string, any>;
+  sessionId?: string;
+  academicYear?: string;
 }) => {
-  const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
+  if (!data.sessionId || !data.academicYear) {
+    const resolved = await resolveCurrentAcademicSession();
+    data.sessionId = data.sessionId || resolved?.sessionId;
+    data.academicYear = data.academicYear || resolved?.academicYear;
+  }
   const transaction = await Transaction.create({
     ...data,
-    academicYear,
-    sessionId,
   });
 
   // If transaction is pending approval (e.g. Zelle), notify admins
   if (data.status === TransactionStatus.PENDING || !data.status) {
-    let message = `New ${data.type} payment of ${formatMoney(data.amount)} is pending approval.`;
+    const sessionLabel = data.academicYear ? ` for ${data.academicYear} session` : "";
+    let message = `New ${data.type} payment of ${formatMoney(data.amount)}${sessionLabel} is pending approval.`;
     await createNotification({
       roleRecipient: "admin",
       type: NotificationType.TRANSACTION_PENDING,

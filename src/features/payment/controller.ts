@@ -18,6 +18,7 @@ import { confirmTransaction } from "../transaction/service";
 import { createNotification } from "../notification/service";
 import { NotificationType } from "../notification/model";
 import ManualOrder from "../manual-order/model";
+import Remittance from "../remittance/model";
 import { AcademicSession } from "../academic/session/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
@@ -139,16 +140,75 @@ export const stripeWebhookHandler = async (
 
       if (metadataType === "remittance") {
         // --- Remittance Flow ---
-        const { coordinatorId, centerId, description } = session.metadata;
+        const { coordinatorId, centerId, description, remittanceId } = session.metadata;
         const stripeSessionId = session.id;
 
-        const Remittance = require("../remittance/model").default;
-        const existingRemittance = await Remittance.findOne({ stripeSessionId });
+        // NEW FLOW: Find pre-created remittance by ID (session resolved at request time)
+        if (remittanceId) {
+          const remittance = await Remittance.findById(remittanceId);
+          if (remittance) {
+            if (remittance.status === "paid") {
+              return res.status(200).json({ received: true });
+            }
+            remittance.status = "paid";
+            remittance.stripeSessionId = stripeSessionId;
+            remittance.confirmedAt = new Date();
+            remittance.receiptUrl = receiptUrl;
+            await remittance.save();
 
-        const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
+            const existingTransaction = await Transaction.findOne({ stripeSessionId });
+            if (!existingTransaction) {
+              const transaction = await Transaction.create({
+                type: TransactionType.REMITTANCE,
+                amount: session.amount_subtotal,
+                method: PaymentMethod.STRIPE,
+                status: TransactionStatus.PENDING,
+                createdBy: coordinatorId,
+                center: centerId,
+                description: description || "School Fees Remittance",
+                stripeSessionId,
+                zelleReceiptUrl: receiptUrl,
+                academicYear: remittance.academicYear,
+                sessionId: remittance.sessionId?.toString(),
+              });
+              await confirmTransaction(transaction._id.toString());
+
+              const sessionLabel = remittance.academicYear ? ` for ${remittance.academicYear} session` : "";
+              await createNotification({
+                roleRecipient: "admin",
+                type: NotificationType.TRANSACTION_CONFIRMED,
+                transactionId: transaction._id,
+                transactionType: TransactionType.REMITTANCE,
+                message: `A coordinator remitted $${(session.amount_subtotal / 100).toFixed(2)} via Stripe${sessionLabel}.`,
+              });
+            }
+
+            console.log(`Remittance ${remittanceId} confirmed via Stripe`);
+            return res.status(200).json({ received: true });
+          }
+        }
+
+        // OLD FLOW (backward compat): resolve session from metadata
+        const { sessionId: metaSessionId } = session.metadata;
+        const oldRemittanceModel = require("../remittance/model").default;
+        const existingRemittance = await oldRemittanceModel.findOne({ stripeSessionId });
+
+        let fallbackSessionId, fallbackAcademicYear;
+        if (metaSessionId) {
+          const s = await AcademicSession.findById(metaSessionId).lean();
+          if (s) {
+            fallbackSessionId = s._id.toString();
+            fallbackAcademicYear = s.name;
+          }
+        }
+        if (!fallbackSessionId) {
+          const resolved = await resolveCurrentAcademicSession();
+          fallbackSessionId = resolved?.sessionId;
+          fallbackAcademicYear = resolved?.academicYear;
+        }
 
         if (!existingRemittance) {
-          await Remittance.create({
+          await oldRemittanceModel.create({
             coordinatorId,
             centerId,
             amount: session.amount_subtotal,
@@ -158,8 +218,8 @@ export const stripeWebhookHandler = async (
             description: description || "School Fees Remittance",
             confirmedAt: new Date(),
             receiptUrl,
-            academicYear,
-            sessionId,
+            academicYear: fallbackAcademicYear,
+            sessionId: fallbackSessionId,
           });
         }
 
@@ -175,17 +235,18 @@ export const stripeWebhookHandler = async (
             description: description || "School Fees Remittance",
             stripeSessionId,
             zelleReceiptUrl: receiptUrl,
-            academicYear,
-            sessionId,
+            academicYear: fallbackAcademicYear,
+            sessionId: fallbackSessionId,
           });
           await confirmTransaction(transaction._id.toString());
 
+          const sessionLabel = fallbackAcademicYear ? ` for ${fallbackAcademicYear} session` : "";
           await createNotification({
             roleRecipient: "admin",
             type: NotificationType.TRANSACTION_CONFIRMED,
             transactionId: transaction._id,
             transactionType: TransactionType.REMITTANCE,
-            message: `A coordinator remitted $${(session.amount_subtotal / 100).toFixed(2)} via Stripe.`,
+            message: `A coordinator remitted $${(session.amount_subtotal / 100).toFixed(2)} via Stripe${sessionLabel}.`,
           });
         }
 

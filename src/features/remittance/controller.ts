@@ -21,6 +21,7 @@ import {
   confirmTransaction,
   rejectTransaction,
 } from "../transaction/service";
+import { AcademicSession } from "../academic/session/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
@@ -34,7 +35,7 @@ export const createStripeRemittance = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { amount, description } = req.body;
+  const { amount, description, sessionId: bodySessionId } = req.body;
   const coordinatorId = req.user?._id;
   const centerId = req.user?.center;
   const remittanceDescription =
@@ -56,6 +57,34 @@ export const createStripeRemittance = async (
     if (!remittanceDescription) {
       return response(res, 400, "A description is required.");
     }
+
+    let remitSessionId, academicYear;
+    if (bodySessionId) {
+      const s = await AcademicSession.findById(bodySessionId).lean();
+      if (!s) return response(res, 404, "Session not found");
+      if (!s.isCurrent && !s.activatedAt) {
+        return response(res, 400, "Can only remit for active or past sessions");
+      }
+      remitSessionId = s._id.toString();
+      academicYear = s.name;
+    } else {
+      const resolved = await resolveCurrentAcademicSession();
+      remitSessionId = resolved?.sessionId;
+      academicYear = resolved?.academicYear;
+    }
+
+    // Create a pending remittance so the session is resolved at request time
+    // (not in the webhook, which was unreliable due to metadata parsing)
+    const remittance = await Remittance.create({
+      coordinatorId,
+      centerId,
+      amount,
+      method: "stripe",
+      status: "pending_confirmation",
+      description: remittanceDescription,
+      academicYear,
+      sessionId: remitSessionId,
+    });
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -73,9 +102,11 @@ export const createStripeRemittance = async (
       ],
       metadata: {
         type: "remittance",
+        remittanceId: remittance._id.toString(),
         coordinatorId: coordinatorId ? coordinatorId.toString() : "",
         centerId: centerId.toString(),
         description: remittanceDescription,
+        ...(bodySessionId ? { sessionId: bodySessionId } : {}),
       },
       mode: "payment",
       success_url:
@@ -83,9 +114,6 @@ export const createStripeRemittance = async (
       cancel_url:
         (process.env.BASEURL || "") + "/dashboard/credit-admin?success=false",
     });
-
-    // We no longer create a pending remittance record for Stripe.
-    // The Remittance record will be created directly as "paid" when the Stripe Webhook fires.
 
     response(res, 200, "Stripe checkout session created", { url: session.url });
   } catch (error) {
@@ -103,7 +131,7 @@ export const createZelleRemittance = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { amount, description } = req.body;
+  const { amount, description, sessionId: bodySessionId } = req.body;
   const coordinatorId = req.user?._id;
   const centerId = req.user?.center;
   const remittanceDescription =
@@ -126,6 +154,21 @@ export const createZelleRemittance = async (
       return response(res, 400, "A description is required.");
     }
 
+    let sessionId, academicYear;
+    if (bodySessionId) {
+      const s = await AcademicSession.findById(bodySessionId).lean();
+      if (!s) return response(res, 404, "Session not found");
+      if (!s.isCurrent && !s.activatedAt) {
+        return response(res, 400, "Can only remit for active or past sessions");
+      }
+      sessionId = s._id.toString();
+      academicYear = s.name;
+    } else {
+      const resolved = await resolveCurrentAcademicSession();
+      sessionId = resolved?.sessionId;
+      academicYear = resolved?.academicYear;
+    }
+
     // Fetch admin Zelle details from settings
     const settings = await Settings.findOne();
     if (!settings?.zelleEmail || !settings?.zelleName) {
@@ -137,7 +180,6 @@ export const createZelleRemittance = async (
     }
 
     // Create a remittance record
-    const { sessionId, academicYear } = (await resolveCurrentAcademicSession()) || {};
     const remittance = await Remittance.create({
       coordinatorId,
       centerId,
@@ -158,6 +200,8 @@ export const createZelleRemittance = async (
       createdBy: coordinatorId ? coordinatorId.toString() : "",
       center: centerId ? centerId.toString() : undefined,
       description: remittanceDescription,
+      sessionId,
+      academicYear,
       metadata: { remittanceId: remittance._id.toString() },
     });
 
@@ -175,6 +219,7 @@ export const createZelleRemittance = async (
           centerName: (centerDoc as any)?.name || "Unknown Center",
           amount: (amount / 100).toFixed(2),
           description: remittanceDescription,
+          academicYear: academicYear || "N/A",
           date: new Date().toLocaleDateString("en-US", {
             year: "numeric",
             month: "long",
