@@ -14,7 +14,7 @@ if (!TOKEN_EXPIRY) {
 
 export const signJWT = (payload: jwtPayload) => {
   const token = jwt.sign(payload, JWT_SECRET, {
-    expiresIn: '25h', // Ensure TOKEN_EXPIRY is a number
+    expiresIn: TOKEN_EXPIRY,
   });
   return token;
 };
