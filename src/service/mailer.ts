@@ -10,10 +10,10 @@ const templatesPath = isProd
   : path.join(__dirname, "../templates"); // during dev: ./src/templates
 
 const transporter = nodemailer.createTransport({
-  // host: "premium230.web-hosting.com",
-  // port: 465,
-  // secure: true, // true for 465, false for other ports
-  service: "gmail",
+  name: "hostgator",
+  host: "sh00193.hostgator.com",
+  port: 465,
+  secure: true, // true for 465, false for other ports
   auth: {
     user: process.env.MAIL_SENDER,
     pass: process.env.MAIL_PASSWORD,
@@ -42,7 +42,7 @@ const mailer = async (
   templateName: string,
 ) => {
   const mailOptions = {
-    from: `SOD ${process.env.MAIL_SENDER}`,
+    from: `SOD <${process.env.MAIL_SENDER}>`,
     to,
     subject,
     template: templateName,
