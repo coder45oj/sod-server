@@ -35,6 +35,13 @@ export const getAllCenters = async (
       "country",
 
     ]);
+
+    if (req.query.managerStatus === "assigned") {
+      query.manager = { $ne: null };
+    } else if (req.query.managerStatus === "unassigned") {
+      query.manager = null;
+    }
+
     const result = await paginateQuery(Center, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
