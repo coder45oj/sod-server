@@ -114,6 +114,20 @@ export const fetchAllUsers = async (
       "type",
     ]);
 
+    if (req.query.coordinatorStatus === "assigned") {
+      query.emailVerified = true;
+      query.deactivated = { $ne: true };
+      query.center = { $ne: null };
+    } else if (req.query.coordinatorStatus === "unassigned") {
+      query.emailVerified = true;
+      query.deactivated = { $ne: true };
+      query.center = null;
+    } else if (req.query.coordinatorStatus === "pending") {
+      query.emailVerified = false;
+    } else if (req.query.coordinatorStatus === "deactivated") {
+      query.deactivated = true;
+    }
+
     // Backward compat: also match by admissionYear for users created before admissionSessionId was added
     if (req.query.admissionSessionId) {
       const session = await AcademicSession.findById(
