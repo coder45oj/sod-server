@@ -197,7 +197,9 @@ export const login = async (
     const token = signJWT({ _id: user._id });
     await User.findByIdAndUpdate(user._id, { status: "active" });
 
-    const sanitizedUser = await User.findById(user._id).select("-password");
+    const sanitizedUser = await User.findById(user._id)
+      .select("-password")
+      .populate("center", "name");
     const userData = sanitizedUser
       ? shapeUserResponse(sanitizedUser.toObject())
       : null;
