@@ -25,6 +25,10 @@ import {
 } from "../transaction/service";
 import { createNotification } from "../notification/service";
 import { NotificationType } from "../notification/model";
+import {
+  getStripeFeeConfig,
+  calculateGrossAmount,
+} from "../../utilities/stripeFee";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -230,6 +234,10 @@ export const createStripeManualOrder = async (
     if (!("order" in result)) return result;
 
     const { order, amount } = result;
+    const config = await getStripeFeeConfig();
+    const grossAmount = calculateGrossAmount(amount, config.percentage, config.fixedFee);
+    const stripeFee = grossAmount - amount;
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -243,10 +251,25 @@ export const createStripeManualOrder = async (
           },
           quantity: 1,
         },
+        ...(stripeFee > 0
+          ? [
+              {
+                price_data: {
+                  currency: "usd",
+                  product_data: {
+                    name: "Stripe processing fee",
+                  },
+                  unit_amount: stripeFee,
+                },
+                quantity: 1,
+              },
+            ]
+          : []),
       ],
       metadata: {
         type: "manual_order",
         orderId: order._id.toString(),
+        netAmount: amount.toString(),
       },
       mode: "payment",
       success_url:
@@ -505,6 +528,21 @@ export const uploadManualOrderReceipt = async (
     }
 
     return response(res, 200, "Receipt uploaded successfully", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const adminDeleteManualOrder = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const order = await ManualOrder.findByIdAndDelete(id);
+    if (!order) return response(res, 404, "Manual order not found");
+    response(res, 200, "Manual order deleted successfully");
   } catch (error) {
     next(error);
   }
