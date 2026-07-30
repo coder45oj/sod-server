@@ -158,9 +158,10 @@ export const stripeWebhookHandler = async (
 
             const existingTransaction = await Transaction.findOne({ stripeSessionId });
             if (!existingTransaction) {
+              const netAmount = remittance.amount;
               const transaction = await Transaction.create({
                 type: TransactionType.REMITTANCE,
-                amount: session.amount_subtotal,
+                amount: netAmount,
                 method: PaymentMethod.STRIPE,
                 status: TransactionStatus.PENDING,
                 createdBy: coordinatorId,
@@ -179,7 +180,7 @@ export const stripeWebhookHandler = async (
                 type: NotificationType.TRANSACTION_CONFIRMED,
                 transactionId: transaction._id,
                 transactionType: TransactionType.REMITTANCE,
-                message: `A coordinator remitted $${(session.amount_subtotal / 100).toFixed(2)} via Stripe${sessionLabel}.`,
+                message: `A coordinator remitted $${(netAmount / 100).toFixed(2)} via Stripe${sessionLabel}.`,
               });
             }
 
@@ -273,9 +274,10 @@ export const stripeWebhookHandler = async (
 
         const existingTransaction = await Transaction.findOne({ stripeSessionId });
         if (!existingTransaction) {
+          const netAmount = order.amount;
           const transaction = await Transaction.create({
             type: TransactionType.MANUAL_ORDER,
-            amount: session.amount_subtotal,
+            amount: netAmount,
             method: PaymentMethod.STRIPE,
             status: TransactionStatus.PENDING,
             createdBy: order.coordinatorId.toString(),
@@ -292,7 +294,7 @@ export const stripeWebhookHandler = async (
             type: NotificationType.TRANSACTION_CONFIRMED,
             transactionId: transaction._id,
             transactionType: TransactionType.MANUAL_ORDER,
-            message: `A manual order payment of $${(session.amount_subtotal / 100).toFixed(2)} was received via Stripe.`,
+            message: `A manual order payment of $${(netAmount / 100).toFixed(2)} was received via Stripe.`,
           });
         }
 
@@ -324,11 +326,15 @@ export const stripeWebhookHandler = async (
           const resolved = await resolveCurrentAcademicSession();
           academicYear = resolved?.academicYear;
         }
+        const netAmount = session.metadata?.registrationNetAmount
+          ? Number(session.metadata.registrationNetAmount)
+          : session.amount_subtotal;
+
         if (!existingPayment) {
           await Payment.create({
             studentId: student?._id,
             stripeSessionId: session.id,
-            amount: session.amount_subtotal,
+            amount: netAmount,
             status: "paid",
             receiptUrl,
             description: "Registration Fee",
@@ -343,7 +349,7 @@ export const stripeWebhookHandler = async (
         if (!existingTransaction) {
           const transaction = await Transaction.create({
             type: TransactionType.REGISTRATION,
-            amount: session.amount_subtotal,
+            amount: netAmount,
             method: PaymentMethod.STRIPE,
             status: TransactionStatus.PENDING,
             createdBy: student._id.toString(),
@@ -564,6 +570,21 @@ export const getUserPaymentHistory = async (
 
     response(res, 200, "User payment history fetched successfully", result);
   } catch (err: any) {
+    next(err);
+  }
+};
+
+export const adminDeletePayment = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const payment = await Payment.findByIdAndDelete(id);
+    if (!payment) return response(res, 404, "Payment not found");
+    response(res, 200, "Payment deleted successfully");
+  } catch (err) {
     next(err);
   }
 };
