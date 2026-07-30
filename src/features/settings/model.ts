@@ -3,6 +3,8 @@ import { Schema, model, Document } from "mongoose";
 export interface ISettings extends Document {
   registrationFee: number;
   manualOrderFee: number;
+  stripeFeePercentage: number;
+  stripeFixedFee: number;
   zelleEmail?: string;
   zelleName?: string;
   manualOrderZelleEmail?: string;
@@ -20,6 +22,16 @@ const settingsSchema = new Schema<ISettings>(
       type: Number,
       required: true,
       default: 7500,
+    },
+    stripeFeePercentage: {
+      type: Number,
+      required: true,
+      default: 2.9,
+    },
+    stripeFixedFee: {
+      type: Number,
+      required: true,
+      default: 30,
     },
     zelleEmail: {
       type: String,
