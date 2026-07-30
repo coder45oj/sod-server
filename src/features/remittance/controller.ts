@@ -23,6 +23,10 @@ import {
 } from "../transaction/service";
 import { AcademicSession } from "../academic/session/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
+import {
+  getStripeFeeConfig,
+  calculateGrossAmount,
+} from "../../utilities/stripeFee";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -86,6 +90,10 @@ export const createStripeRemittance = async (
       sessionId: remitSessionId,
     });
 
+    const feeConfig = await getStripeFeeConfig();
+    const grossAmount = calculateGrossAmount(amount, feeConfig.percentage, feeConfig.fixedFee);
+    const stripeFee = grossAmount - amount;
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -99,6 +107,20 @@ export const createStripeRemittance = async (
           },
           quantity: 1,
         },
+        ...(stripeFee > 0
+          ? [
+              {
+                price_data: {
+                  currency: "usd",
+                  product_data: {
+                    name: "Stripe processing fee",
+                  },
+                  unit_amount: stripeFee,
+                },
+                quantity: 1,
+              },
+            ]
+          : []),
       ],
       metadata: {
         type: "remittance",
@@ -106,6 +128,7 @@ export const createStripeRemittance = async (
         coordinatorId: coordinatorId ? coordinatorId.toString() : "",
         centerId: centerId.toString(),
         description: remittanceDescription,
+        netAmount: amount.toString(),
         ...(bodySessionId ? { sessionId: bodySessionId } : {}),
       },
       mode: "payment",
@@ -529,6 +552,21 @@ export const rejectRemittance = async (
     }
 
     response(res, 200, "Remittance rejected", remittance);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const adminDeleteRemittance = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const remittance = await Remittance.findByIdAndDelete(id);
+    if (!remittance) return response(res, 404, "Remittance not found");
+    response(res, 200, "Remittance deleted successfully");
   } catch (error) {
     next(error);
   }

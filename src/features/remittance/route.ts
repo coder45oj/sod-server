@@ -11,6 +11,7 @@ import {
   confirmRemittance,
   rejectRemittance,
   uploadRemittanceReceipt,
+  adminDeleteRemittance,
 } from "./controller";
 
 const router = Router();
@@ -26,6 +27,7 @@ router.get("/", authenticator, getRemittances);
 // Admin-only endpoints
 router.patch("/:id/confirm", authenticator, adminOnly, confirmRemittance);
 router.patch("/:id/reject", authenticator, adminOnly, rejectRemittance);
+router.delete("/:id", authenticator, adminOnly, adminDeleteRemittance);
 
 // Coordinator or admin can upload a payment receipt
 router.patch(
