@@ -31,7 +31,7 @@ router.post(
   authenticator,
   uploadProfilePicture
 );
-router.delete("/:id", authenticator, deleteProfile);
+router.delete("/:id", authenticator, validateAdmin, deleteProfile);
 router.delete("/", authenticator, deactivateAccount);
 
 export default router;

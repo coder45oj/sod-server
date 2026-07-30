@@ -6,6 +6,11 @@ import { Req } from "../../types";
 import mailer from "../../service/mailer";
 import Token from "../token/model";
 import Center from "../center/model";
+import Notification from "../notification/model";
+import Transaction from "../transaction/model";
+import Remittance from "../remittance/model";
+import ManualOrder from "../manual-order/model";
+import ResultCorrection from "../academic/correction/model";
 import mongoose from "mongoose";
 
 export const inviteCoordinator = async (
@@ -335,6 +340,65 @@ export const updateCoordinatorDeactivation = async (
     return response(res, 200, "Coordinator deactivation updated", {
       user: updatedUser,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const adminDeleteUser = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const adminId = req.user?._id;
+
+    if (!adminId) return response(res, 401, "Unauthorized");
+
+    if (id === adminId.toString()) {
+      return response(res, 400, "You cannot delete yourself");
+    }
+
+    const user = await User.findById(id);
+    if (!user) return response(res, 404, "User not found");
+
+    if (user.type === "admin" || user.type === "super") {
+      return response(res, 403, "Cannot delete an admin user");
+    }
+
+    // Delete tokens and notifications
+    await Token.deleteMany({ user: user._id });
+    await Notification.deleteMany({ recipient: user._id });
+
+    if (user.type === "coordinator") {
+      // Nullify center manager if this coordinator manages one
+      await Center.updateMany(
+        { manager: user._id },
+        { $set: { manager: null } },
+      );
+      // Nullify audit trail references
+      await Transaction.updateMany(
+        { confirmedBy: user._id },
+        { $set: { confirmedBy: null } },
+      );
+      await Remittance.updateMany(
+        { confirmedBy: user._id },
+        { $set: { confirmedBy: null } },
+      );
+      await ManualOrder.updateMany(
+        { confirmedBy: user._id },
+        { $set: { confirmedBy: null } },
+      );
+      await ResultCorrection.updateMany(
+        { resolvedBy: user._id },
+        { $set: { resolvedBy: null } },
+      );
+    }
+
+    await User.findByIdAndDelete(id);
+
+    return response(res, 200, "User deleted successfully");
   } catch (err) {
     next(err);
   }

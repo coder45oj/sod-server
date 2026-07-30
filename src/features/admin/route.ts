@@ -6,6 +6,7 @@ import {
   deleteInvite,
   updateCoordinatorAssignment,
   updateCoordinatorDeactivation,
+  adminDeleteUser,
 } from "./controller";
 const router = express.Router();
 
@@ -22,5 +23,8 @@ router
 router
   .route("/coordinators/:id/deactivation")
   .patch(authenticator, validateAdmin, updateCoordinatorDeactivation);
+router
+  .route("/users/:id")
+  .delete(authenticator, validateAdmin, adminDeleteUser);
 
 export default router;
