@@ -31,7 +31,7 @@ const settingsSchema = new Schema<ISettings>(
     stripeFixedFee: {
       type: Number,
       required: true,
-      default: 30,
+      default: 0,
     },
     zelleEmail: {
       type: String,

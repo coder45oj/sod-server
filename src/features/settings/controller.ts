@@ -15,7 +15,7 @@ export const getSettings = async (
         registrationFee: 2000,
         manualOrderFee: 7500,
         stripeFeePercentage: 2.9,
-        stripeFixedFee: 30,
+        stripeFixedFee: 0,
       });
     }
     response(res, 200, "Settings fetched successfully", {
@@ -70,7 +70,7 @@ export const updateSettings = async (
         registrationFee: registrationFee ?? 2000,
         manualOrderFee: manualOrderFee ?? 7500,
         stripeFeePercentage: stripeFeePercentage ?? 2.9,
-        stripeFixedFee: stripeFixedFee ?? 30,
+        stripeFixedFee: stripeFixedFee ?? 0,
       });
     }
 
@@ -87,7 +87,7 @@ export const updateSettings = async (
     response(res, 200, "Settings updated successfully", {
       ...settings.toObject(),
       stripeFeePercentage: settings.stripeFeePercentage ?? 2.9,
-      stripeFixedFee: settings.stripeFixedFee ?? 30,
+      stripeFixedFee: settings.stripeFixedFee ?? 0,
     });
   } catch (error) {
     next(error);

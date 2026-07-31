@@ -7,7 +7,7 @@ export const getStripeFeeConfig = async (): Promise<{
   const settings = await Settings.findOne();
   return {
     percentage: settings?.stripeFeePercentage ?? 3.5,
-    fixedFee: settings?.stripeFixedFee ?? 30,
+    fixedFee: settings?.stripeFixedFee ?? 0,
   };
 };
 
