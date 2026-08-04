@@ -30,6 +30,7 @@ export interface ManualOrderType extends Document {
   receiptUrl?: string;
   confirmedBy?: Schema.Types.ObjectId;
   confirmedAt?: Date;
+  notifiedAt?: Date;
   rejectedReason?: string;
   academicYear?: string;
   sessionId?: string;
@@ -124,6 +125,13 @@ const ManualOrderSchema = new Schema<ManualOrderType>(
       ref: "User",
     },
     confirmedAt: {
+      type: Date,
+    },
+    // Set once the order has been announced (coordinator receipt + admin email
+    // + dashboard notification). Tracked separately from `status` so a retried
+    // Stripe webhook can still finish announcing an order that was already
+    // marked paid by an earlier attempt that failed part-way through.
+    notifiedAt: {
       type: Date,
     },
     rejectedReason: {

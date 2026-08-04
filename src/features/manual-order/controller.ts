@@ -8,7 +8,6 @@ import { paginateQuery } from "../../utilities/pagination";
 import { buildQueryOptions } from "../../utilities/buildQueryOptions";
 import { fileUploader } from "../../middleware/file-handler";
 import Center from "../center/model";
-import mailer from "../../service/mailer";
 import { User } from "../user/model";
 import { Settings } from "../settings/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
@@ -23,12 +22,11 @@ import {
   confirmTransaction,
   rejectTransaction,
 } from "../transaction/service";
-import { createNotification } from "../notification/service";
-import { NotificationType } from "../notification/model";
 import {
   getStripeFeeConfig,
   calculateGrossAmount,
 } from "../../utilities/stripeFee";
+import { notifyAdmin, sendCoordinatorReceipt } from "./service";
 
 const stripe = new stripePackage(process.env.STRIPE_SECRET_KEY || "");
 
@@ -40,12 +38,6 @@ const getManualOrderUnitPrice = async (): Promise<number> => {
     return 7500;
   }
 };
-
-const formatMoney = (amount: number) =>
-  `$${(amount / 100).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 
 const normalizeOrder = async (order: ManualOrderType) => {
   const centerDoc = await Center.findById(order.centerId).lean();
@@ -62,70 +54,6 @@ const normalizeOrder = async (order: ManualOrderType) => {
     centerName: centerDoc?.name || order.centerName,
     coordinatorName,
   };
-};
-
-const sendCoordinatorReceipt = async (order: ManualOrderType, firstName?: string) => {
-  try {
-    await mailer(
-      order.coordinatorEmail,
-      "Manual Books Order Confirmation",
-      {
-        firstName: firstName || "",
-        name: order.coordinatorName,
-        centerName: order.centerName,
-        zone: order.zone,
-        amount: formatMoney(order.amount),
-        quantity: order.quantity,
-        paymentMethod: order.paymentMethod.toUpperCase(),
-        mailingAddress: order.mailingAddress,
-        concerns: order.concerns || "None",
-        date: new Date().toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        }),
-        status: order.status,
-      },
-      "manual_order_receipt",
-    );
-  } catch (error) {
-    console.warn("Failed to send manual order receipt email:", error);
-  }
-};
-
-const notifyAdmin = async (order: ManualOrderType) => {
-  const adminEmail = process.env.ADMIN_EMAIL || process.env.MAIL_SENDER || "";
-  if (!adminEmail) return;
-
-  try {
-    await mailer(
-      adminEmail,
-      `Manual Books Order – ${order.centerName}`,
-      {
-        name: order.coordinatorName,
-        email: order.coordinatorEmail,
-        centerName: order.centerName,
-        zone: order.zone,
-        phone: order.phone,
-        zonalCoordinatorName: order.zonalRegionalCoordinatorName,
-        quantity: order.quantity,
-        amount: formatMoney(order.amount),
-        mailingAddress: order.mailingAddress,
-        concerns: order.concerns || "None",
-        paymentMethod: order.paymentMethod.toUpperCase(),
-        status: order.status,
-        dashboardUrl: (process.env.BASEURL || "") + "/dashboard",
-        date: new Date().toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        }),
-      },
-      "manual_order_admin_notify",
-    );
-  } catch (error) {
-    console.warn("Failed to send admin manual order email:", error);
-  }
 };
 
 const createOrderBase = async (
@@ -281,14 +209,9 @@ export const createStripeManualOrder = async (
     order.stripeSessionId = session.id;
     await order.save();
 
-    await sendCoordinatorReceipt(order, (req.user as any)?.firstName);
-    await notifyAdmin(order);
-
-    await createNotification({
-      roleRecipient: "admin",
-      type: NotificationType.ORDER_PLACED,
-      message: `New manual order placed by ${order.coordinatorName} — ${order.centerName}.`,
-    });
+    // No emails or admin notification here — the checkout can still be
+    // abandoned. Everything is announced from the Stripe webhook once
+    // `checkout.session.completed` confirms the payment actually went through.
 
     return response(res, 200, "Stripe checkout session created", {
       url: session.url,
@@ -354,6 +277,8 @@ export const createZelleManualOrder = async (
 
     await sendCoordinatorReceipt(order, (req.user as any)?.firstName);
     await notifyAdmin(order);
+    order.notifiedAt = new Date();
+    await order.save();
 
     return response(res, 201, "Manual order submitted successfully", {
       order: await normalizeOrder(order),

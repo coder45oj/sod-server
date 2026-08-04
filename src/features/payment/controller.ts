@@ -18,6 +18,7 @@ import { confirmTransaction } from "../transaction/service";
 import { createNotification } from "../notification/service";
 import { NotificationType } from "../notification/model";
 import ManualOrder from "../manual-order/model";
+import { notifyManualOrderPlaced } from "../manual-order/service";
 import Remittance from "../remittance/model";
 import { AcademicSession } from "../academic/session/model";
 import { resolveCurrentAcademicSession } from "../../utilities/academicSession";
@@ -264,11 +265,22 @@ export const stripeWebhookHandler = async (
           return res.status(404).json({ message: "Manual order not found" });
         }
 
+        // Only announce the order the first time we see the payment land —
+        // Stripe retries webhooks, and an abandoned checkout never gets here.
         if (order.status !== "paid") {
           order.status = "paid";
           order.stripeSessionId = stripeSessionId;
           order.receiptUrl = receiptUrl;
           order.confirmedAt = new Date();
+          await order.save();
+        }
+
+        // Gated on its own flag rather than on `status`, so a retry that lands
+        // after an attempt died between the save and the emails still notifies
+        // instead of silently skipping.
+        if (!order.notifiedAt) {
+          await notifyManualOrderPlaced(order);
+          order.notifiedAt = new Date();
           await order.save();
         }
 
