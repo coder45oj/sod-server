@@ -70,6 +70,11 @@ export const getMyResults = async (
 const computeRemark = (score: number): string =>
   score >= 50 ? "Passed" : "Failed";
 
+const sameYearId = (entry: any, yearId: unknown): boolean =>
+  !!entry?.yearId &&
+  !!yearId &&
+  entry.yearId.toString() === String(yearId);
+
 export const createResult = async (
   req: Req,
   res: Response,
@@ -150,61 +155,27 @@ export const updateResult = async (
     }
 
     if (req.body.yearScores) {
+      const entries = req.body.yearScores.map((s: any) => ({
+        yearId: s.yearId,
+        score: s.score,
+        remark: computeRemark(s.score),
+      }));
+      const deduped = entries.filter(
+        (entry: any, i: number) =>
+          entries.findIndex((e: any) => sameYearId(e, entry.yearId)) === i,
+      );
+
       if (result.status === ResultStatus.PUBLISHED) {
-        const base = result.draftYearScores?.length
-          ? result.draftYearScores
-          : result.yearScores ?? [];
-        const merged = base.map((e: any) => ({
-          yearId: e.yearId,
-          score: e.score,
-          remark: e.remark,
-        }));
-
-        for (const incoming of req.body.yearScores) {
-          const idx = merged.findIndex(
-            (e: any) => e.yearId.toString() === incoming.yearId,
-          );
-          const entry = {
-            yearId: incoming.yearId,
-            score: incoming.score,
-            remark: computeRemark(incoming.score),
-          };
-          if (idx >= 0) {
-            merged[idx] = entry;
-          } else {
-            merged.push(entry);
-          }
-        }
-
-        result.draftYearScores = merged;
+        result.draftYearScores = deduped;
         result.status = ResultStatus.PUBLISHED;
       } else {
-        const existing = result.yearScores ?? [];
-        const merged = existing.map((e) => ({ ...e }));
-
-        for (const incoming of req.body.yearScores) {
-          const idx = merged.findIndex(
-            (e) => e.yearId.toString() === incoming.yearId,
-          );
-          const entry = {
-            yearId: incoming.yearId,
-            score: incoming.score,
-            remark: computeRemark(incoming.score),
-          };
-          if (idx >= 0) {
-            merged[idx] = entry;
-          } else {
-            merged.push(entry);
-          }
-        }
-
-        result.yearScores = merged;
-        result.totalScore = merged.reduce(
-          (a: number, b: any) => a + b.score,
+        result.yearScores = deduped;
+        result.totalScore = deduped.reduce(
+          (a: number, b: any) => a + (Number(b.score) || 0),
           0,
         );
-        result.average = merged.length
-          ? Number((result.totalScore / merged.length).toFixed(2))
+        result.average = deduped.length
+          ? Number((result.totalScore / deduped.length).toFixed(2))
           : 0;
       }
     }
