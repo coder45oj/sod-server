@@ -365,6 +365,66 @@ export const getRemittances = async (
 };
 
 /**
+ * GET /remittance/summary
+ * Aggregated totals across all remittances matching the same filters as
+ * getRemittances (coordinator scoping, session, center, status).
+ */
+export const getRemittanceSummary = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const query: any = {};
+
+    if (req.user?.type === "coordinator") {
+      query.coordinatorId = req.user._id;
+    }
+
+    if (req.query.status) {
+      query.status = req.query.status;
+    }
+    if (req.query.sessionId && typeof req.query.sessionId === "string") {
+      query.sessionId = req.query.sessionId;
+    }
+    if (
+      (req.user?.type === "admin" || req.user?.type === "super") &&
+      req.query.center &&
+      typeof req.query.center === "string"
+    ) {
+      query.centerId = req.query.center;
+    }
+
+    const [totalItems, paid, pending] = await Promise.all([
+      Remittance.countDocuments(query),
+      Remittance.aggregate([
+        { $match: { ...query, status: "paid" } },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ]),
+      Remittance.aggregate([
+        { $match: { ...query, status: "pending_confirmation" } },
+        {
+          $group: {
+            _id: null,
+            count: { $sum: 1 },
+            total: { $sum: "$amount" },
+          },
+        },
+      ]),
+    ]);
+
+    response(res, 200, "Remittance summary fetched", {
+      totalItems,
+      totalRemitted: paid[0]?.total ?? 0,
+      pendingCount: pending[0]?.count ?? 0,
+      pendingAmount: pending[0]?.total ?? 0,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * PATCH /remittance/:id/confirm
  * Admin confirms a pending Zelle remittance.
  */

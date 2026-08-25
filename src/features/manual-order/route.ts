@@ -9,6 +9,7 @@ import {
   createZelleManualOrder,
   getManualOrderZelleDetails,
   getManualOrders,
+  getManualOrdersSummary,
   uploadManualOrderReceipt,
   adminDeleteManualOrder,
 } from "./controller";
@@ -18,6 +19,7 @@ const router = Router();
 router.get("/zelle-details", authenticator, coordinatorOnly, getManualOrderZelleDetails);
 router.post("/stripe", authenticator, coordinatorOnly, createStripeManualOrder);
 router.post("/zelle", authenticator, coordinatorOnly, createZelleManualOrder);
+router.get("/summary", authenticator, getManualOrdersSummary);
 router.get("/", authenticator, getManualOrders);
 router.patch("/:id/confirm", authenticator, adminOnly, confirmManualOrder);
 router.delete("/:id", authenticator, adminOnly, adminDeleteManualOrder);

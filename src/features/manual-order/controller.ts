@@ -354,6 +354,62 @@ export const getManualOrders = async (
   }
 };
 
+/**
+ * GET /manual-order/summary
+ * Aggregated all-time totals, independent of any list filters/pagination.
+ * Admins see all orders; coordinators see only their own.
+ */
+export const getManualOrdersSummary = async (
+  req: Req,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const query: any = {};
+
+    if (req.user?.type === "coordinator") {
+      query.coordinatorId = req.user._id;
+    }
+
+    const [paid, pending, inFlight, totalItems] = await Promise.all([
+      ManualOrder.aggregate([
+        { $match: { ...query, status: { $in: ["paid", "completed"] } } },
+        {
+          $group: {
+            _id: null,
+            count: { $sum: 1 },
+            total: { $sum: "$amount" },
+          },
+        },
+      ]),
+      ManualOrder.aggregate([
+        {
+          $match: {
+            ...query,
+            status: { $in: ["pending_payment", "pending_confirmation"] },
+          },
+        },
+        { $group: { _id: null, count: { $sum: 1 } } },
+      ]),
+      ManualOrder.aggregate([
+        { $match: { ...query, status: "processing" } },
+        { $group: { _id: null, count: { $sum: 1 } } },
+      ]),
+      ManualOrder.countDocuments(query),
+    ]);
+
+    response(res, 200, "Manual orders summary fetched", {
+      totalItems,
+      paidCount: paid[0]?.count ?? 0,
+      totalRevenue: paid[0]?.total ?? 0,
+      pendingCount: pending[0]?.count ?? 0,
+      inFlightCount: inFlight[0]?.count ?? 0,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const confirmManualOrder = async (
   req: Req,
   res: Response,

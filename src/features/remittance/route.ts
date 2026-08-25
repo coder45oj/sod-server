@@ -8,6 +8,7 @@ import {
   createZelleRemittance,
   getZelleDetails,
   getRemittances,
+  getRemittanceSummary,
   confirmRemittance,
   rejectRemittance,
   uploadRemittanceReceipt,
@@ -23,6 +24,7 @@ router.get("/zelle-details", authenticator, coordinatorOnly, getZelleDetails);
 
 // Shared listing (coordinators see own, admins see all)
 router.get("/", authenticator, getRemittances);
+router.get("/summary", authenticator, getRemittanceSummary);
 
 // Admin-only endpoints
 router.patch("/:id/confirm", authenticator, adminOnly, confirmRemittance);
