@@ -12,7 +12,9 @@
     "start": "node dist/index.js",
     "copy-templates": "copyfiles -u 2 src/templates/**/* dist/templates",
     "postinstall": "npm run build",
-    "seed": "ts-node -r dotenv/config ./src/seed.ts"
+    "seed": "ts-node -r dotenv/config ./src/seed.ts",
+    "seed:test": "ts-node -r dotenv/config ./src/scripts/seed-test-data.ts",
+    "unseed:test": "ts-node -r dotenv/config ./src/scripts/unseed-test-data.ts"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.5",

@@ -47,6 +47,32 @@ async function main() {
   const createdAt = (daysAgo: number) =>
     new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
 
+  console.log("Cleaning up previous seed data...");
+  const oldSeedStudents = await User.find({
+    $or: [
+      { firstName: "Seed" },
+      { email: { $regex: /\[SEED\]/i } },
+      { matricNumber: { $regex: /^SEED\//i } },
+    ],
+  }).select("_id").lean();
+
+  const oldStudentIds = oldSeedStudents.map((s: any) => s._id);
+  if (oldStudentIds.length > 0) {
+    await StudentResult.deleteMany({ studentId: { $in: oldStudentIds } });
+    await User.deleteMany({ _id: { $in: oldStudentIds } });
+  }
+  await ManualOrder.deleteMany({ mailingAddress: { $regex: /\[SEED\]/i } });
+  await Remittance.deleteMany({ description: { $regex: /\[SEED\]/i } });
+  await Transaction.deleteMany({ description: { $regex: /\[SEED\]/i } });
+
+  const seedIdsFile = path.join(__dirname, ".seed-ids.json");
+  if (fs.existsSync(seedIdsFile)) {
+    try {
+      const prevIds: string[] = JSON.parse(fs.readFileSync(seedIdsFile, "utf-8"));
+      await Registration.deleteMany({ _id: { $in: prevIds } });
+    } catch {}
+  }
+
   // ── Students (for My Students + results) ────────────────────────────────
   const students: any[] = [];
   const studentCount = 25;
@@ -141,7 +167,7 @@ async function main() {
   }
 
   // ── Student results (for Results list pagination, 10/page) ──────────────
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 25; i++) {
     const yearScores = yearIds.map((yearId, yi) => ({
       yearId,
       score: 55 + ((i + yi) % 40),
