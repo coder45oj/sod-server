@@ -39,6 +39,14 @@ export const getResults = async (
       .sort({ createdAt: -1 })
       .lean();
 
+    results.sort((a, b) => {
+      const sA = a.studentId as any;
+      const sB = b.studentId as any;
+      const nameA = `${sA?.firstName ?? ""} ${sA?.lastName ?? ""}`.trim();
+      const nameB = `${sB?.firstName ?? ""} ${sB?.lastName ?? ""}`.trim();
+      return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
+    });
+
     response(res, 200, "Results fetched", results);
   } catch (err) {
     next(err);

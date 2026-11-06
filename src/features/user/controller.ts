@@ -150,10 +150,15 @@ export const fetchAllUsers = async (
       }
     }
 
+    const effectiveSort = req.query.sortBy
+      ? sort
+      : { firstName: 1, lastName: 1 };
+
     const result = await paginateQuery(User, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
-      sort,
+      sort: effectiveSort,
+      collation: { locale: "en", strength: 2 },
       lean: true,
       populate: "center",
     });
