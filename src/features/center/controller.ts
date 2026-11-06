@@ -42,10 +42,13 @@ export const getAllCenters = async (
       query.manager = null;
     }
 
+    const effectiveSort = req.query.sortBy ? sort : { name: 1 };
+
     const result = await paginateQuery(Center, query, {
       page: req.query.page ? Number(req.query.page) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
-      sort,
+      sort: effectiveSort,
+      collation: { locale: "en", strength: 2 },
       populate: "manager",
       lean: true,
     });

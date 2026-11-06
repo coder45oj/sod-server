@@ -6,6 +6,7 @@ interface PaginateOptions {
   sort?: any;
   populate?: any;
   lean?: boolean;
+  collation?: any;
 }
 
 export async function paginateQuery<T extends Document>(
@@ -13,10 +14,11 @@ export async function paginateQuery<T extends Document>(
   query: object = {},
   options: PaginateOptions = {},
 ) {
-  const { page, limit, sort = {}, populate, lean = true } = options;
+  const { page, limit, sort = {}, populate, lean = true, collation } = options;
 
   let dbQuery = model.find(query).sort(sort);
 
+  if (collation) dbQuery = dbQuery.collation(collation);
   if (populate) dbQuery = dbQuery.populate(populate) as typeof dbQuery;
   if (lean) dbQuery = dbQuery.lean();
 
